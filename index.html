@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סקי פורים 2027</title>
+<meta name="description" content="משווים את החלופות לטיול הסקי של פורים 2027 ומצביעים על המועדפת">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 56 L24 18 L34 34 L44 22 L60 56Z' fill='%231B5C9E'/%3E%3Cpath d='M24 18 L30 29 L24 27 L19 28Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <svg class="ridge" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56 L80 30 L140 42 L230 8 L300 34 L360 22 L450 46 L540 14 L610 30 L680 4 L760 36 L830 24 L900 40 L1000 18 L1000 56 Z" fill="var(--accent-soft)"/><path d="M230 8 L255 22 L242 20 L230 26 L218 19 Z M680 4 L702 17 L690 15 L680 20 L668 14 Z M540 14 L560 26 L548 24 L540 28 Z" fill="var(--surface)"/></svg>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="תמונת מצב"></section>
+  <div id="deadline"></div>
+
+  <section id="compare">
+    <h2>כמה זה עולה לכל הקבוצה <small id="compare-sub"></small></h2>
+    <div class="panel cmp" id="cmp"></div>
+  </section>
+
+  <section id="offers-sec">
+    <h2>ההצעות <small>לחיצה על שורה בגרף קופצת להצעה</small></h2>
+    <div class="offers" id="offers"></div>
+  </section>
+
+  <section id="families">
+    <h2>עלות לכל משפחה <small id="families-sub"></small></h2>
+    <div class="panel tablewrap"><table class="ft" id="fam-table"></table></div>
+  </section>
+
+  <section id="vote">
+    <h2>מצביעים <small>כל משפחה מסמנת מועדפת אחת, ומה עוד מתאים לה או לא. אפשר לשנות בכל רגע.</small></h2>
+    <div class="two">
+      <div class="panel vote" id="vote-form"></div>
+      <div class="panel tablewrap" id="vote-results"></div>
+    </div>
+  </section>
+
+  <section id="addons-sec">
+    <h2>תוספות <small>לא כלולות במחיר</small></h2>
+    <div class="panel tablewrap"><table class="ft" id="addons"></table></div>
+  </section>
+
+  <section id="todo-sec">
+    <h2>מה עוד פתוח</h2>
+    <div class="todo" id="todo"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+<script src="data/offers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
