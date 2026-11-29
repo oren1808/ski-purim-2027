@@ -158,17 +158,18 @@
       const fams = FAM.slice().sort((a, b) => famCost(b, o) - famCost(a, o));
       const range = o.priceRange ? ` <span class="tiny">(<bdi dir="ltr">${money(o.priceRange[0], o.currency)}–${money(o.priceRange[1], o.currency)}</bdi>)</span>` : "";
       return `<article class="offer${L && L.o.id === o.id ? " leader" : ""}" id="offer-${esc(o.id)}">
-        <div class="otop"><div>${flag(o)}<h3>${esc(o.name)}</h3><div class="place">${esc(o.country)} · ${esc(o.agent)} ${o.source === "online" ? '<span class="tag">מחיר מהאתר</span>' : '<span class="tag ok">הצעה במייל</span>'}${L && L.o.id === o.id ? ' <span class="tag gold">מובילה</span>' : ""}</div></div>
+        <div class="otop"><div>${flag(o)}<h3>${esc(o.name)}</h3><div class="place">${esc(o.country)} · ${esc(o.agent)} ${o.source === "online" ? '<span class="tag">מחיר מאתר</span>' : o.link ? '<span class="tag ok">Skideal, מהאתר</span>' : '<span class="tag ok">הצעה במייל</span>'}${L && L.o.id === o.id ? ' <span class="tag gold">מובילה</span>' : ""}</div></div>
           <div class="when"><b class="num"><bdi dir="ltr">${dm(o.dates.from)}–${dm(o.dates.to)}</bdi></b><span>${o.nights} לילות</span></div></div>
         <dl class="kv">
           <dt>לינה</dt><dd>${esc(o.lodging)}</dd>
           <dt>ארוחות</dt><dd>${esc(o.board)}</dd>
           <dt>אתר סקי</dt><dd>${esc(o.skiArea)}</dd>
-          ${o.snow ? `<dt>שלג</dt><dd>${flakes(o.snow.score)} ${esc(o.snow.note || "")}</dd>
+          ${o.snow ? `<dt>שלג</dt><dd>${flakes(o.snow.score)} ${esc(o.snow.note || "")}${o.snow.src ? ` · <a href="${esc(o.snow.src)}" target="_blank" rel="noopener">נתוני שלג</a>` : ""}</dd>
           <dt>גובה</dt><dd><bdi dir="ltr">${num(o.snow.base)}–${num(o.snow.top)}</bdi> מ'${o.snow.km ? ` · ${num(o.snow.km)} ק"מ מסלולים` : ""}</dd>
           ${o.snow.marchCm != null ? `<dt>במרץ</dt><dd>${o.snow.marchCm} ס"מ שלג טרי, ${o.snow.marchDays} ימי שלג בממוצע</dd>` : ""}` : ""}
           ${o.airport ? `<dt>טיסה</dt><dd>${esc(o.airport)}</dd>` : ""}
           <dt>כלול</dt><dd>${o.includes.map(esc).join(" · ")}</dd>
+          <dt>מקור</dt><dd>${esc(o.sourceText || o.agent)}${o.link ? ` · <a href="${esc(o.link)}" target="_blank" rel="noopener">לעמוד ההצעה</a>` : ""}</dd>
           ${o.validUntil ? `<dt>תוקף</dt><dd>עד <bdi dir="ltr">${dm(o.validUntil)}</bdi></dd>` : ""}
         </dl>
         <table class="ct"><tbody>
