@@ -26,11 +26,26 @@
     return `<svg class="flagi" viewBox="0 0 30 20" role="img" aria-label="${esc(o.country)}">${inner}</svg>`;
   };
 
+  /* ---------------- price view: per person or per family ---------------- */
+  const VK = "ski2027-view";
+  let view = "person"; // "person" | family id
+  try { const v = localStorage.getItem(VK); if (v && (v === "person" || FAM.some((f) => f.id === v))) view = v; } catch (e) {}
+  const viewFam = () => FAM.find((f) => f.id === view);
+  const viewPrice = (o) => (viewFam() ? famCost(viewFam(), o) : o.pricePerPerson);
+  const viewEur = (o) => toEur(viewPrice(o), o.currency);
+  const viewLabel = () => (viewFam() ? `למשפחת ${viewFam().name} (${viewFam().adults + viewFam().kids} נפשות)` : "לאדם בחדר זוגי");
+  function setView(v) {
+    view = v;
+    try { localStorage.setItem(VK, v); } catch (e) {}
+    renderKpis(); renderCompare(); renderOffers();
+  }
+
   /* ---------------- votes storage ---------------- */
   const LS = "ski2027-votes";
   const api = (T.votesApi || "").trim();
   let votes = {}; // familyId -> {family, choices:{offerId:'fav'|'ok'|'no'}, comment, ts}
 
+  function lsVoteFam() { try { return localStorage.getItem("ski2027-myfam"); } catch (e) { return null; } }
   function lsGet() { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch (e) { return {}; } }
   function lsSet(v) { try { localStorage.setItem(LS, JSON.stringify(v)); } catch (e) {} }
 
@@ -78,12 +93,12 @@
   }
 
   function renderKpis() {
-    const cheapest = OFF.slice().sort((a, b) => groupEur(a) - groupEur(b))[0];
+    const cheapest = OFF.slice().sort((a, b) => viewEur(a) - viewEur(b))[0];
     const voted = Object.keys(votes).length;
     const L = leader();
     $("kpis").innerHTML = `
       <div class="kpi"><div class="n num">${OFF.length}</div><div>הצעות</div></div>
-      <div class="kpi ok"><div class="n num">${money(groupEur(cheapest))}</div><div>הכי זול לכולם (${esc(cheapest.name)})</div></div>
+      <div class="kpi ok"><div class="n num">${money(viewEur(cheapest))}</div><div>הכי זול ${esc(viewLabel())}: ${esc(cheapest.name)}</div></div>
       <div class="kpi wait"><div class="n num">${voted}<small style="font-size:18px">/${FAM.length}</small></div><div>משפחות הצביעו</div></div>
       <div class="kpi gold"><div class="n" style="font-size:22px;line-height:1.35">${L ? esc(L.o.name) : "—"}</div><div>${L ? `מובילה, ${L.t.fav} מועדפת · ${L.t.ok} מתאימה` : "עוד אין מובילה"}</div></div>`;
   }
@@ -102,25 +117,31 @@
   }
 
   function renderCompare() {
-    const max = Math.max(...OFF.map(groupEur));
-    const min = Math.min(...OFF.map(groupEur));
     const hasUsd = OFF.some((o) => o.currency === "USD");
-    $("compare-sub").innerHTML = `${people} נוסעים, באירו${hasUsd ? ` · דולר לפי שער משוער <bdi dir="ltr">$1 = €${FX.USD}</bdi>` : ""}`;
+    $("compare-sub").innerHTML = `באירו${hasUsd ? ` · דולר לפי שער משוער <bdi dir="ltr">$1 = €${FX.USD}</bdi>` : ""}${viewFam() || KF !== 1 ? "" : ""}`;
+    $("viewbar").innerHTML = `<span class="tiny" style="font-weight:700">המחירים:</span>
+      <span class="seg"><button type="button" data-view="person" aria-pressed="${!viewFam()}">לאדם בחדר זוגי</button><button type="button" data-view="fam" aria-pressed="${!!viewFam()}">למשפחה</button></span>
+      ${viewFam() ? `<select id="viewfam" aria-label="משפחה">${FAM.map((f) => `<option value="${esc(f.id)}"${f.id === view ? " selected" : ""}>${esc(f.name)} · ${f.adults}+${f.kids}</option>`).join("")}</select>` : ""}
+      ${viewFam() && KF === 1 ? '<span class="tiny">ילד מחושב כמו מבוגר</span>' : ""}`;
+    $("viewbar").querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view === "person" ? "person" : (viewFam() ? view : (lsVoteFam() || FAM[0].id)))));
+    if ($("viewfam")) $("viewfam").onchange = (e) => setView(e.target.value);
+    const max = Math.max(...OFF.map(viewEur));
+    const min = Math.min(...OFF.map(viewEur));
     const keys = Object.keys(GROUPS).length ? Object.keys(GROUPS) : [undefined];
     let html = "";
     keys.forEach((g) => {
-      const list = OFF.filter((o) => (g ? o.group === g : true)).sort((a, b) => groupEur(a) - groupEur(b));
+      const list = OFF.filter((o) => (g ? o.group === g : true)).sort((a, b) => viewEur(a) - viewEur(b));
       if (!list.length) return;
       if (g) {
-        const lo = Math.min(...list.map(groupEur)), hi = Math.max(...list.map(groupEur));
-        html += `<div class="tiny" style="margin:8px 8px 2px;font-weight:700">${esc(GROUPS[g])} · ${money(lo)}–${money(hi)}</div>`;
+        const lo = Math.min(...list.map(viewEur)), hi = Math.max(...list.map(viewEur));
+        html += `<div class="tiny" style="margin:8px 8px 2px;font-weight:700">${esc(GROUPS[g])} · <bdi dir="ltr">${money(lo)}–${money(hi)}</bdi> ${esc(viewLabel())}</div>`;
       }
       list.forEach((o) => {
-        const ge = groupEur(o);
-        html += `<a class="crow${ge === min ? " best" : ""}" href="#offer-${esc(o.id)}">
+        const ve = viewEur(o);
+        html += `<a class="crow${ve === min ? " best" : ""}" href="#offer-${esc(o.id)}">
           <span class="cname">${flag(o)}<b>${esc(o.name)}</b><small><bdi dir="ltr">${esc(o.dates.label)}</bdi> · ${o.nights} לילות · ${esc(o.board)}</small></span>
-          <span class="cbar"><i style="width:${((ge / max) * 100).toFixed(1)}%" title="${Math.round(ge)}"></i></span>
-          <span class="ctot num">${money(ge)}<small>${money(perNightEur(o))} לאדם ללילה</small></span></a>`;
+          <span class="cbar"><i style="width:${((ve / max) * 100).toFixed(1)}%" title="${Math.round(ve)}"></i></span>
+          <span class="ctot num">${money(viewPrice(o), o.currency)}<small>${money(perNightEur(o))} לאדם ללילה</small></span></a>`;
       });
     });
     $("cmp").innerHTML = html;
@@ -131,7 +152,7 @@
     $("offers").innerHTML = OFF.map((o) => {
       const t = tally(o.id);
       const fams = FAM.slice().sort((a, b) => famCost(b, o) - famCost(a, o));
-      const range = o.priceRange ? ` <span class="tiny">(${money(o.priceRange[0], o.currency)}–${money(o.priceRange[1], o.currency)})</span>` : "";
+      const range = o.priceRange ? ` <span class="tiny">(<bdi dir="ltr">${money(o.priceRange[0], o.currency)}–${money(o.priceRange[1], o.currency)}</bdi>)</span>` : "";
       return `<article class="offer${L && L.o.id === o.id ? " leader" : ""}" id="offer-${esc(o.id)}">
         <div class="otop"><div>${flag(o)}<h3>${esc(o.name)}</h3><div class="place">${esc(o.country)} · ${esc(o.agent)} ${o.source === "online" ? '<span class="tag">מחיר מהאתר</span>' : '<span class="tag ok">הצעה במייל</span>'}${L && L.o.id === o.id ? ' <span class="tag gold">מובילה</span>' : ""}</div></div>
           <div class="when"><b class="num"><bdi dir="ltr">${dm(o.dates.from)}–${dm(o.dates.to)}</bdi></b><span>${o.nights} לילות</span></div></div>
@@ -144,9 +165,10 @@
           ${o.validUntil ? `<dt>תוקף</dt><dd>עד <bdi dir="ltr">${dm(o.validUntil)}</bdi></dd>` : ""}
         </dl>
         <table class="ct"><tbody>
-          <tr><td>לאדם${range}</td><td class="num">${money(o.pricePerPerson, o.currency)}</td></tr>
-          <tr><td>משפחה של 5</td><td class="num">${money(o.pricePerPerson * (2 + 3 * KF), o.currency)}</td></tr>
-        </tbody><tfoot><tr><td>כל הקבוצה (${people})</td><td class="num">${money(groupCost(o), o.currency)}</td></tr></tfoot></table>
+          <tr class="${viewFam() ? "" : "mine"}"><td>לאדם בחדר זוגי${range}</td><td class="num">${money(o.pricePerPerson, o.currency)}</td></tr>
+          ${viewFam() ? `<tr class="mine"><td>למשפחת ${esc(viewFam().name)} (${viewFam().adults}+${viewFam().kids})</td><td class="num">${money(famCost(viewFam(), o), o.currency)}</td></tr>` : `<tr><td>למשפחה של 2+3</td><td class="num">${money(o.pricePerPerson * (2 + 3 * KF), o.currency)}</td></tr>`}
+          <tr><td class="tiny">כל הקבוצה (${people})</td><td class="num tiny">${money(groupCost(o), o.currency)}</td></tr>
+        </tbody></table>
         ${o.priceNote ? `<div class="tiny">${esc(o.priceNote)}</div>` : ""}
         ${o.highlights && o.highlights.length ? `<ul class="notes plus">${o.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
         ${o.concerns && o.concerns.length ? `<ul class="notes minus">${o.concerns.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
@@ -191,6 +213,7 @@
 
     $("fam").onchange = (e) => {
       const id = e.target.value;
+      if (id) { try { localStorage.setItem("ski2027-myfam", id); } catch (err) {} }
       draft = id ? JSON.parse(JSON.stringify(votes[id] || { family: id, choices: {}, comment: "" })) : null;
       renderVoteForm();
     };
