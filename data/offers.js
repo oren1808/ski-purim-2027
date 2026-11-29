@@ -9,7 +9,7 @@ window.TRIP = {
   subtitle: "כל החלופות במקום אחד, עם מחיר, שלג והצבעה",
   purim: "2027-03-23",
   // כתובת ה-Web App של Google Apps Script (ראו README). ריק = הצבעות נשמרות רק בדפדפן.
-  votesApi: "",
+  votesApi: "https://script.google.com/macros/s/AKfycbwrXmJGV3DwFvpdIOfzJS619c50J5Ea31AQL6UXwYQDOMrJAehxsmnK-N9fSOVqlLHSiA/exec",
   lastUpdated: "2026-11-29",
 };
 

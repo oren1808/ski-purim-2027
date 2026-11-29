@@ -7,6 +7,8 @@
 כדי להוסיף הצעה מעתיקים בלוק בתוך `OFFERS` ומשנים את השדות. העלויות, הגרף והטבלאות מחושבים לבד.
 
 ## הצבעות (Google Sheet + Apps Script, חינם)
+מחובר: `votesApi` ב-`data/offers.js` מצביע על פרויקט Apps Script עצמאי בשם "Ski Purim 2027 votes", שכותב לגיליון דרך `SpreadsheetApp.openById(...)` במקום `getActiveSpreadsheet()`. חוץ מזה הקוד זהה ל-`apps-script/Code.gs`.
+
 עד שמחברים גיליון, האתר במצב הדגמה וההצבעה נשמרת רק בדפדפן.
 
 1. פותחים Google Sheet חדש, למשל "סקי פורים 2027 – הצבעות".
