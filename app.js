@@ -354,15 +354,28 @@
     if (!("IntersectionObserver" in window)) return;
     const links = [...document.querySelectorAll(".toc a")];
     const io = new IntersectionObserver((ents) => ents.forEach((e) => {
-      if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+      const cur = links.find((a) => a.classList.contains("on"));
+      const nav = cur && cur.parentElement;
+      if (nav && nav.scrollWidth > nav.clientWidth) {
+        const nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+        nav.scrollBy({ left: cr.left + cr.width / 2 - (nr.left + nr.width / 2), behavior: "smooth" });
+      }
     }), { rootMargin: "-40% 0px -55% 0px" });
     links.forEach((a) => { const s = document.querySelector(a.getAttribute("href")); if (s) io.observe(s); });
+  }
+
+  function watchScroll() {
+    const bar = $("topbar");
+    const on = () => bar.classList.toggle("scrolled", window.scrollY > 8);
+    window.addEventListener("scroll", on, { passive: true }); on();
   }
 
   async function init() {
     renderHeader(); renderDeadline(); renderCompare(); renderResorts(); renderFamilies(); renderAddons(); renderTodo(); renderFooter();
     try { await loadVotes(); } catch (e) { console.warn("votes load failed", e); }
-    renderAllButForm(); renderVoteForm(); watchToc();
+    renderAllButForm(); renderVoteForm(); watchToc(); watchScroll();
     if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
     if (api) setInterval(async () => { try { await loadVotes(); renderAllButForm(); } catch (e) {} }, 60000);
   }
