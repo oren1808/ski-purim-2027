@@ -23,11 +23,11 @@
 Settings → Pages → Source: **Deploy from a branch**, Branch: `main`, תיקייה `/ (root)`.
 
 ## דומיין משלך
-מומלץ תת-דומיין (למשל `ski.example.com`), כך שהאתר ב-Google Sites נשאר על הדומיין הראשי.
+מומלץ תת-דומיין (למשל `ski.brandt.best`), כך שהאתר ב-Google Sites נשאר על הדומיין הראשי.
 
 1. אצל ספק ה-DNS של הדומיין (Squarespace Domains אם הדומיין עבר מ-Google Domains, או Cloudflare/GoDaddy וכו') מוסיפים רשומה:
    - Type: `CNAME`, Host: `ski`, Value: `oren1808.github.io`
-2. ב-GitHub: Settings → Pages → Custom domain → `ski.example.com` → Save. זה יוצר קובץ `CNAME` בריפו.
+2. ב-GitHub: Settings → Pages → Custom domain → `ski.brandt.best` → Save. זה יוצר קובץ `CNAME` בריפו.
 3. אחרי שה-DNS מתעדכן (דקות עד שעות) מסמנים **Enforce HTTPS**.
 
 אם רוצים דווקא נתיב בתוך אתר ה-Google Sites (למשל דף "סקי"), אפשר להוסיף שם Embed → By URL עם כתובת האתר, אבל הצבעה בתוך iframe פחות נוחה בטלפון. תת-דומיין עדיף.
