@@ -31,9 +31,9 @@
   const num = (n) => Number(n).toLocaleString("en-US");
 
   /* ---------------- price view: per person, or for a chosen number of people ---------------- */
-  const VK = "ski2027-view2";
+  const VK = "ski2027-view3";
   // mode "person" = price per person; "party" = for `a` adults and `k` kids. kidPct = kid price as % of adult.
-  let view = { mode: "person", a: 2, k: 3, kidPct: Math.round(KF * 100) };
+  let view = { mode: "party", a: 2, k: 3, kidPct: Math.round(KF * 100) };
   try { const v = JSON.parse(localStorage.getItem(VK) || "null"); if (v && v.mode) view = Object.assign(view, v); } catch (e) {}
   const kf = () => view.kidPct / 100;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n | 0));
