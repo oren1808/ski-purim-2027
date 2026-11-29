@@ -26,6 +26,10 @@
     return `<svg class="flagi" viewBox="0 0 30 20" role="img" aria-label="${esc(o.country)}">${inner}</svg>`;
   };
 
+  const FLK = '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  const flakes = (n) => `<span class="flakes" role="img" aria-label="שלג: ${n} מתוך 5">${[1, 2, 3, 4, 5].map((i) => `<svg class="flk${i > n ? " off" : ""}" viewBox="0 0 24 24" aria-hidden="true">${FLK}</svg>`).join("")}</span>`;
+  const num = (n) => Number(n).toLocaleString("en-US");
+
   /* ---------------- price view: per person or per family ---------------- */
   const VK = "ski2027-view";
   let view = "person"; // "person" | family id
@@ -139,7 +143,7 @@
       list.forEach((o) => {
         const ve = viewEur(o);
         html += `<a class="crow${ve === min ? " best" : ""}" href="#offer-${esc(o.id)}">
-          <span class="cname">${flag(o)}<b>${esc(o.name)}</b><small><bdi dir="ltr">${esc(o.dates.label)}</bdi> · ${o.nights} לילות · ${esc(o.board)}</small></span>
+          <span class="cname">${flag(o)}<b>${esc(o.name)}</b><small><bdi dir="ltr">${esc(o.dates.label)}</bdi> · ${o.nights} לילות · ${esc(o.board)}${o.snow ? ` · ${flakes(o.snow.score)}` : ""}</small></span>
           <span class="cbar"><i style="width:${((ve / max) * 100).toFixed(1)}%" title="${Math.round(ve)}"></i></span>
           <span class="ctot num">${money(viewPrice(o), o.currency)}<small>${money(perNightEur(o))} לאדם ללילה</small></span></a>`;
       });
@@ -160,7 +164,10 @@
           <dt>לינה</dt><dd>${esc(o.lodging)}</dd>
           <dt>ארוחות</dt><dd>${esc(o.board)}</dd>
           <dt>אתר סקי</dt><dd>${esc(o.skiArea)}</dd>
-          <dt>טיסה</dt><dd>${esc(o.airport)}</dd>
+          ${o.snow ? `<dt>שלג</dt><dd>${flakes(o.snow.score)} ${esc(o.snow.note || "")}</dd>
+          <dt>גובה</dt><dd><bdi dir="ltr">${num(o.snow.base)}–${num(o.snow.top)}</bdi> מ'${o.snow.km ? ` · ${num(o.snow.km)} ק"מ מסלולים` : ""}</dd>
+          ${o.snow.marchCm != null ? `<dt>במרץ</dt><dd>${o.snow.marchCm} ס"מ שלג טרי, ${o.snow.marchDays} ימי שלג בממוצע</dd>` : ""}` : ""}
+          ${o.airport ? `<dt>טיסה</dt><dd>${esc(o.airport)}</dd>` : ""}
           <dt>כלול</dt><dd>${o.includes.map(esc).join(" · ")}</dd>
           ${o.validUntil ? `<dt>תוקף</dt><dd>עד <bdi dir="ltr">${dm(o.validUntil)}</bdi></dd>` : ""}
         </dl>
