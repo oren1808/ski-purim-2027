@@ -13,7 +13,7 @@
   const adults = FAM.reduce((a, f) => a + f.adults, 0);
   const kids = FAM.reduce((a, f) => a + f.kids, 0);
   const people = adults + kids;
-  const famCost = (f, o) => o.pricePerPerson * (f.adults + f.kids * KF);
+  const famCost = (f, o) => o.pricePerPerson * (f.adults + f.kids * kf());
   const groupCost = (o) => FAM.reduce((a, f) => a + famCost(f, o), 0);
   const groupEur = (o) => toEur(groupCost(o), o.currency);
   const perNightEur = (o) => toEur(o.pricePerPerson, o.currency) / (o.nights || 1);
@@ -30,18 +30,26 @@
   const flakes = (n) => `<span class="flakes" role="img" aria-label="שלג: ${n} מתוך 5">${[1, 2, 3, 4, 5].map((i) => `<svg class="flk${i > n ? " off" : ""}" viewBox="0 0 24 24" aria-hidden="true">${FLK}</svg>`).join("")}</span>`;
   const num = (n) => Number(n).toLocaleString("en-US");
 
-  /* ---------------- price view: per person or per family ---------------- */
-  const VK = "ski2027-view";
-  let view = "person"; // "person" | family id
-  try { const v = localStorage.getItem(VK); if (v && (v === "person" || FAM.some((f) => f.id === v))) view = v; } catch (e) {}
-  const viewFam = () => FAM.find((f) => f.id === view);
-  const viewPrice = (o) => (viewFam() ? famCost(viewFam(), o) : o.pricePerPerson);
+  /* ---------------- price view: per person, or for a chosen number of people ---------------- */
+  const VK = "ski2027-view2";
+  // mode "person" = price per person; "party" = for `a` adults and `k` kids. kidPct = kid price as % of adult.
+  let view = { mode: "person", a: 2, k: 3, kidPct: Math.round(KF * 100) };
+  try { const v = JSON.parse(localStorage.getItem(VK) || "null"); if (v && v.mode) view = Object.assign(view, v); } catch (e) {}
+  const kf = () => view.kidPct / 100;
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n | 0));
+  const isParty = () => view.mode === "party" && view.a + view.k > 0;
+  const partyCost = (o) => o.pricePerPerson * (view.a + view.k * kf());
+  const viewPrice = (o) => (isParty() ? partyCost(o) : o.pricePerPerson);
   const viewEur = (o) => toEur(viewPrice(o), o.currency);
-  const viewLabel = () => (viewFam() ? `למשפחת ${viewFam().name} (${viewFam().adults + viewFam().kids} נפשות)` : "לאדם בחדר זוגי");
-  function setView(v) {
-    view = v;
-    try { localStorage.setItem(VK, v); } catch (e) {}
-    renderKpis(); renderCompare(); renderOffers();
+  const partyName = () => {
+    return `${view.a} מבוגרים${view.k ? ` + ${view.k} ילדים` : ""}`;
+  };
+  const viewLabel = () => (isParty() ? `ל-${partyName()}` : "לאדם בחדר זוגי");
+  function setView(patch) {
+    Object.assign(view, patch);
+    view.a = clamp(view.a, 0, 40); view.k = clamp(view.k, 0, 40); view.kidPct = clamp(view.kidPct, 0, 100);
+    try { localStorage.setItem(VK, JSON.stringify(view)); } catch (e) {}
+    renderHeader(); renderKpis(); renderCompare(); renderOffers(); renderFamilies();
   }
 
   /* ---------------- votes storage ---------------- */
@@ -92,7 +100,7 @@
       `<span class="chip"><b>${FAM.length} משפחות</b></span>`,
       `<span class="chip">פורים: <b><bdi dir="ltr">${dm(T.purim)}.${T.purim.slice(0, 4)}</bdi></b></span>`,
       `<span class="chip"><b>${OFF.length} הצעות</b> על השולחן</span>`,
-      KF === 1 ? `<span class="chip">הנחה: ילד עולה כמו מבוגר</span>` : "",
+      `<span class="chip">הנחה: ילד עולה ${view.kidPct === 100 ? "כמו מבוגר" : view.kidPct + "% ממבוגר"}</span>`,
     ].join("");
   }
 
@@ -122,13 +130,24 @@
 
   function renderCompare() {
     const hasUsd = OFF.some((o) => o.currency === "USD");
-    $("compare-sub").innerHTML = `באירו${hasUsd ? ` · דולר לפי שער משוער <bdi dir="ltr">$1 = €${FX.USD}</bdi>` : ""}${viewFam() || KF !== 1 ? "" : ""}`;
-    $("viewbar").innerHTML = `<span class="tiny" style="font-weight:700">המחירים:</span>
-      <span class="seg"><button type="button" data-view="person" aria-pressed="${!viewFam()}">לאדם בחדר זוגי</button><button type="button" data-view="fam" aria-pressed="${!!viewFam()}">למשפחה</button></span>
-      ${viewFam() ? `<select id="viewfam" aria-label="משפחה">${FAM.map((f) => `<option value="${esc(f.id)}"${f.id === view ? " selected" : ""}>${esc(f.name)} · ${f.adults}+${f.kids}</option>`).join("")}</select>` : ""}
-      ${viewFam() && KF === 1 ? '<span class="tiny">ילד מחושב כמו מבוגר</span>' : ""}`;
-    $("viewbar").querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view === "person" ? "person" : (viewFam() ? view : (lsVoteFam() || FAM[0].id)))));
-    if ($("viewfam")) $("viewfam").onchange = (e) => setView(e.target.value);
+    $("compare-sub").innerHTML = `באירו${hasUsd ? ` · דולר לפי שער משוער <bdi dir="ltr">$1 = €${FX.USD}</bdi>` : ""}`;
+    const stepper = (key, label, val) => `<span class="stepper"><span class="sl">${label}</span><button type="button" data-step="${key}" data-d="-1" aria-label="פחות ${label}">−</button><output class="num" aria-live="polite">${val}</output><button type="button" data-step="${key}" data-d="1" aria-label="עוד ${label}">+</button></span>`;
+    $("viewbar").innerHTML = `
+      <div class="vb-row"><span class="tiny" style="font-weight:700">המחירים:</span>
+        <span class="seg"><button type="button" data-mode="person" aria-pressed="${!isParty()}">לאדם בחדר זוגי</button><button type="button" data-mode="party" aria-pressed="${isParty()}">לפי מספר נפשות</button></span></div>
+      ${view.mode === "party" ? `<div class="panel calc">
+        <div class="vb-row">${stepper("a", "מבוגרים", view.a)}${stepper("k", "ילדים", view.k)}
+          <label class="kidpct">ילד = <input type="number" id="kidpct" min="0" max="100" step="5" value="${view.kidPct}" class="num"> % ממבוגר</label></div>
+        <div class="vb-row presets"><span class="tiny">מהיר:</span>
+          ${[...new Map(FAM.map((f) => [`${f.adults}+${f.kids}`, f])).values()].sort((x, y) => y.adults + y.kids - x.adults - x.kids).map((f) => `<button type="button" class="chipbtn" data-a="${f.adults}" data-k="${f.kids}" aria-pressed="${f.adults === view.a && f.kids === view.k}">${f.adults}+${f.kids}</button>`).join("")}
+          <button type="button" class="chipbtn" data-a="${adults}" data-k="${kids}" aria-pressed="${view.a === adults && view.k === kids}">כל הקבוצה (${people})</button>
+        </div>
+        <div class="tiny">${view.a + view.k} נפשות. ${view.kidPct === 100 ? "עד שיגיעו מחירי ילדים, ילד מחושב כמו מבוגר." : "מחיר ילד הוא הערכה עד שיגיעו מחירים מהסוכנים."}</div>
+      </div>` : ""}`;
+    $("viewbar").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => setView({ mode: b.dataset.mode })));
+    $("viewbar").querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => setView({ [b.dataset.step]: view[b.dataset.step] + Number(b.dataset.d) })));
+    $("viewbar").querySelectorAll(".chipbtn").forEach((b) => (b.onclick = () => setView({ a: Number(b.dataset.a), k: Number(b.dataset.k) })));
+    if ($("kidpct")) $("kidpct").onchange = (e) => setView({ kidPct: Number(e.target.value) });
     const max = Math.max(...OFF.map(viewEur));
     const min = Math.min(...OFF.map(viewEur));
     const keys = Object.keys(GROUPS).length ? Object.keys(GROUPS) : [undefined];
@@ -173,8 +192,8 @@
           ${o.validUntil ? `<dt>תוקף</dt><dd>עד <bdi dir="ltr">${dm(o.validUntil)}</bdi></dd>` : ""}
         </dl>
         <table class="ct"><tbody>
-          <tr class="${viewFam() ? "" : "mine"}"><td>לאדם בחדר זוגי${range}</td><td class="num">${money(o.pricePerPerson, o.currency)}</td></tr>
-          ${viewFam() ? `<tr class="mine"><td>למשפחת ${esc(viewFam().name)} (${viewFam().adults}+${viewFam().kids})</td><td class="num">${money(famCost(viewFam(), o), o.currency)}</td></tr>` : `<tr><td>למשפחה של 2+3</td><td class="num">${money(o.pricePerPerson * (2 + 3 * KF), o.currency)}</td></tr>`}
+          <tr class="${isParty() ? "" : "mine"}"><td>לאדם בחדר זוגי${range}</td><td class="num">${money(o.pricePerPerson, o.currency)}</td></tr>
+          ${isParty() ? `<tr class="mine"><td>${esc(viewLabel())}</td><td class="num">${money(partyCost(o), o.currency)}</td></tr>` : `<tr><td>למשפחה של 2+3</td><td class="num">${money(o.pricePerPerson * (2 + 3 * kf()), o.currency)}</td></tr>`}
           <tr><td class="tiny">כל הקבוצה (${people})</td><td class="num tiny">${money(groupCost(o), o.currency)}</td></tr>
         </tbody></table>
         ${o.priceNote ? `<div class="tiny">${esc(o.priceNote)}</div>` : ""}
@@ -190,7 +209,7 @@
   }
 
   function renderFamilies() {
-    $("families-sub").textContent = KF === 1 ? "לפי ההנחה שילד עולה כמו מבוגר. עמודת המחיר הזול ביותר בירוק." : "";
+    $("families-sub").textContent = `ילד מחושב ${view.kidPct === 100 ? "כמו מבוגר" : `כ-${view.kidPct}% ממבוגר`}. המחיר הזול ביותר לכל משפחה בירוק.`;
     const cols = OFF.slice().sort((a, b) => groupEur(a) - groupEur(b));
     let h = `<thead><tr><th>משפחה</th><th>נפשות</th>${cols.map((o) => `<th>${flag(o)}${esc(o.name)}</th>`).join("")}</tr></thead><tbody>`;
     FAM.forEach((f) => {
