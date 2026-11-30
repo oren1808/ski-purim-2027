@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>סקי פורים 2027</title>
-<meta name="description" content="משווים את החלופות לטיול הסקי של פורים 2027: מחיר, שלג, אתרי סקי והצבעה">
-<meta name="theme-color" content="#123F73">
-<meta property="og:title" content="סקי פורים 2027">
-<meta property="og:description" content="כל החלופות במקום אחד, עם מחיר, שלג והצבעה">
+<title>סקי פורים 2027 · קניו, אנדורה</title>
+<meta name="description" content="טיול הסקי של פורים 2027: קניו, אנדורה, 19–26.3. מאשרים הגעה וסוגרים מול הסוכן עד יום שישי.">
+<meta name="theme-color" content="#0F3563">
+<meta property="og:title" content="סקי פורים 2027 · קניו, אנדורה">
+<meta property="og:description" content="19–26.3.2027 · מאשרים הגעה וסוגרים מול בבי מ-Skideal עד יום שישי 4.12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123F73'/%3E%3Cpath d='M6 52 L24 20 L33 34 L42 24 L58 52Z' fill='%23DCE8F5'/%3E%3Cpath d='M24 20 L30 30 L24 28 L19 29Z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,17 +19,20 @@
   <div class="topbar-in">
     <a class="brand" href="#top" aria-label="לראש הדף"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 54 L24 18 L33 33 L42 23 L60 54Z" fill="currentColor" opacity=".9"/><path d="M24 18 L30 29 L24 27 L19 28Z" fill="#fff"/></svg><span>סקי פורים 2027</span></a>
     <nav class="toc" aria-label="ניווט באתר">
-      <a href="#compare">מחירים</a><a href="#resorts">אתרי הסקי</a><a href="#offers-sec">הצעות</a><a href="#families">משפחות</a><a href="#vote">הצבעה</a><a href="#todo-sec">פתוח</a>
+      <a href="#how">איך מאשרים</a><a href="#rsvp">אישור הגעה</a><a href="#who">מי מגיע</a><a href="#deal">הדיל</a><a href="#flights">טיסות</a><a href="#cost">מחשבון</a>
     </nav>
+    <span class="mini-timer" id="mini-timer" aria-hidden="true"></span>
   </div>
 </div>
+
 <header class="hero">
   <div class="hero-in">
     <div class="eyebrow" id="eyebrow"></div>
-    <h1 id="title"></h1>
-    <p class="sub" id="subtitle"></p>
+    <h1>סקי פורים 2027</h1>
+    <p class="sub" id="hero-sub"></p>
     <div class="chips" id="chips"></div>
-    <div class="cta"><a class="btn light" href="#compare">להשוואת המחירים</a><a class="btn outline" href="#vote">להצבעה</a></div>
+    <div class="timer" id="timer" role="timer" aria-live="off"></div>
+    <div class="cta"><a class="btn light big" href="#rsvp">אנחנו בפנים, לאישור הגעה</a><a class="btn outline big" href="#how">איך מאשרים?</a></div>
   </div>
   <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 120 L0 78 L90 52 L170 70 L280 18 L360 56 L430 40 L540 86 L650 30 L740 58 L820 8 L930 64 L1010 44 L1110 80 L1210 34 L1300 62 L1380 46 L1440 60 L1440 120 Z" fill="var(--ridge-back)"/>
@@ -38,51 +41,45 @@
   </svg>
 </header>
 
-
 <main class="wrap">
   <section class="kpis" id="kpis" aria-label="תמונת מצב"></section>
-  <div id="deadline"></div>
 
-  <section id="compare">
-    <div class="sec-head"><h2>כמה זה עולה</h2><p id="compare-sub"></p></div>
-    <div id="viewbar"></div>
-    <div class="filters" id="filters"></div>
-    <div class="panel cmp" id="cmp"></div>
+  <section id="how">
+    <div class="sec-head"><h2>איך מאשרים, ב-3 צעדים</h2><p id="how-sub"></p></div>
+    <ol class="steps" id="steps"></ol>
   </section>
 
-  <section id="resorts">
-    <div class="sec-head"><h2>אתרי הסקי</h2><p>גובה, שלג וגודל לכל יעד. הקריטריונים: אתר גבוה, שלג אמין בסוף מרץ, ולא אתר קטן.</p></div>
-    <div class="panel elev" id="elev"></div>
-    <div class="resorts" id="resort-cards"></div>
-    <p class="src" id="resort-src"></p>
-  </section>
-
-  <section id="offers-sec">
-    <div class="sec-head"><h2>ההצעות</h2><p id="offers-sub"></p></div>
-    <div class="offers" id="offers"></div>
-  </section>
-
-  <section id="families">
-    <div class="sec-head"><h2>עלות לכל משפחה</h2><p id="families-sub"></p></div>
-    <div class="panel tablewrap"><table class="ft" id="fam-table"></table></div>
-  </section>
-
-  <section id="vote">
-    <div class="sec-head"><h2>הצבעה</h2><p>כל משפחה מסמנת הצעה מועדפת אחת, ומה עוד מתאים לה או לא. אפשר לשנות בכל רגע.</p></div>
+  <section id="rsvp">
+    <div class="sec-head"><h2>אישור הגעה</h2><p>כותבים את שם המשפחה ומאשרים. אפשר לחזור ולעדכן בכל רגע.</p></div>
     <div class="two">
-      <div class="panel vote" id="vote-form"></div>
-      <div class="panel tablewrap" id="vote-results"></div>
+      <div class="panel rsvp" id="rsvp-form"></div>
+      <div class="panel next" id="rsvp-next"></div>
     </div>
   </section>
 
-  <section id="addons-sec">
-    <div class="sec-head"><h2>תוספות</h2><p>לא כלולות במחיר של Skideal</p></div>
-    <div class="panel tablewrap"><table class="ft" id="addons"></table></div>
+  <section id="who">
+    <div class="sec-head"><h2>מי מגיע</h2><p id="who-sub"></p></div>
+    <div class="board" id="board"></div>
   </section>
 
-  <section id="todo-sec">
-    <div class="sec-head"><h2>מה עוד פתוח</h2></div>
-    <div class="todo" id="todo"></div>
+  <section id="deal">
+    <div class="sec-head"><h2>הדיל</h2><p id="deal-sub"></p></div>
+    <div class="deal" id="deal-body"></div>
+  </section>
+
+  <section id="flights">
+    <div class="sec-head"><h2>טיסות</h2><p>טיסה ישירה במטוס של Skideal. השעות לפי ההצעה, ועשויות להשתנות.</p></div>
+    <div class="flights" id="flight-cards"></div>
+  </section>
+
+  <section id="cost">
+    <div class="sec-head"><h2>כמה זה יעלה לנו</h2><p>הערכה למשפחה. המחיר לילדים עד גיל 12 יגיע מבבי.</p></div>
+    <div class="panel calc" id="calc"></div>
+  </section>
+
+  <section id="fine">
+    <div class="sec-head"><h2>האותיות הקטנות</h2></div>
+    <div class="panel"><ul class="fine" id="fine-list"></ul></div>
   </section>
 
   <footer id="footer"></footer>
