@@ -62,23 +62,6 @@
     store.set(ME, name);
   }
 
-  /* ---------------- WhatsApp ---------------- */
-  function waText(x) {
-    const lines = [
-      `היי ${A.name.split(" ")[0]}, ${x && x.name ? `כאן משפחת ${clean(x.name)} ` : ""}מקבוצת הסקי של פורים (ההצעה שנשלחה לניר הורוביץ, עם הנחת הקבוצה של €${D.discount} לאדם).`,
-      `אנחנו רוצים להצטרף לחופשה ב${D.resort}, ${D.hotel}, ${dm(D.from)}–${dm(D.to)}.2027.`,
-      `מספר הצעה: ${D.id}`,
-    ];
-    if (x) {
-      lines.push(`אנחנו ${x.a} מבוגרים${x.k ? ` ו-${x.k} ילדים` : ""}${x.ages ? ` (גילאי הילדים: ${x.ages})` : ""}.`);
-      if (x.eq) lines.push(`נצטרך השכרת ציוד ל-${x.eq} אנשים.`);
-      if (x.note) lines.push(x.note);
-    }
-    lines.push("נשמח להתקדם להזמנה. תודה!");
-    return lines.join("\n");
-  }
-  const waLink = (text) => `https://wa.me/${A.whatsapp}?text=${encodeURIComponent(text)}`;
-
   /* ---------------- countdown ---------------- */
   function left() {
     const ms = DEADLINE - Date.now();
@@ -90,14 +73,14 @@
     const t = left(), el = $("timer"), mini = $("mini-timer");
     if (t.ms <= 0) {
       el.className = "timer over";
-      el.innerHTML = `<div class="t-head">ההרשמה נסגרה</div><div class="t-sub">אם עוד לא סגרתם, דברו עם ${esc(A.name)} בוואטסאפ: <bdi dir="ltr">${A.phoneDisplay}</bdi></div>`;
+      el.innerHTML = `<div class="t-head">ההרשמה נסגרה</div><div class="t-sub">מי שעוד לא נרשם, כתבו בקבוצה.</div>`;
       mini.textContent = "ההרשמה נסגרה";
       return;
     }
     const urgency = t.ms < 864e5 ? " u3" : t.ms < 2 * 864e5 ? " u2" : " u1";
     el.className = "timer" + urgency;
     const cell = (n, l) => `<div class="t-cell"><b class="num">${pad(n)}</b><span>${l}</span></div>`;
-    el.innerHTML = `<div class="t-head">⏳ נשאר לסגור מול ${esc(A.name.split(" ")[0])}</div>
+    el.innerHTML = `<div class="t-head">⏳ נשאר להירשם</div>
       <div class="t-cells" dir="ltr">${cell(t.d, "ימים")}<i>:</i>${cell(t.h, "שעות")}<i>:</i>${cell(t.m, "דקות")}<i>:</i>${cell(t.s, "שניות")}</div>
       <div class="t-sub">עד ${dl()}. אחרי זה ההנחה והמקומות לא מובטחים.</div>`;
     mini.innerHTML = `⏳ <bdi dir="ltr" class="num">${t.d ? t.d + "d " : ""}${pad(t.h)}:${pad(t.m)}:${pad(t.s)}</bdi>`;
@@ -115,7 +98,7 @@
     $("eyebrow").innerHTML = `${esc(D.valley)}, ${esc(D.country)} · ${esc(D.hotel)}`;
     $("hero-sub").innerHTML = `${dm(D.from)} עד ${dm(D.to)}.2027 · ${D.nights} לילות · טיסה ישירה, מלון ספא וסקי פס לכל העמק`;
     $("price-tag").innerHTML = `<span class="pt-was"><s>${eur(D.listPrice)}</s> <span class="pt-off">€${D.discount} הנחה לקבוצה 🎉</span></span>
-      <span class="pt-now num">${eur(D.price)}</span><span class="pt-for">לאדם מעל גיל 12 בחדר זוגי. ילדים: לפי בבי</span>`;
+      <span class="pt-now num">${eur(D.price)}</span><span class="pt-for">לאדם מעל גיל 12 בחדר זוגי</span>`;
   }
   function renderPlace() {
     const P = D.photos || {};
@@ -142,11 +125,10 @@
   }
 
   function renderSteps() {
-    const first = esc(A.name.split(" ")[0]);
     $("steps").innerHTML = `
-      <li class="step"><span class="sn">1</span><div><h3>רושמים את המשפחה</h3><p>שם, כמה אנחנו ומה צריך. לוקח דקה.</p></div></li>
-      <li class="step"><span class="sn">2</span><div><h3>שולחים וואטסאפ ל${first}</h3><p>ההודעה כבר כתובה, רק ללחוץ שלח.</p></div></li>
-      <li class="step"><span class="sn">3</span><div><h3>סוגרים ונוסעים</h3><p>${first} סוגר איתכם מחיר, חדרים ותשלום.</p></div></li>`;
+      <li class="step"><span class="sn">1</span><div><h3>בודקים כמה זה יוצא</h3><p>במחשבון למעלה, לפי מספר הנפשות.</p></div></li>
+      <li class="step"><span class="sn">2</span><div><h3>נרשמים כאן</h3><p>שם המשפחה, כמה אנחנו ומה צריך. לוקח דקה.</p></div></li>
+      <li class="step"><span class="sn">3</span><div><h3>מחכים לעדכון</h3><p>נעדכן את כל הרשומים לגבי ההזמנה והתשלום.</p></div></li>`;
   }
 
   /* RSVP form */
@@ -173,10 +155,9 @@
         <input id="eq" type="number" min="0" max="20" value="${draft.eq}" inputmode="numeric" class="num">
       </div>
       <div class="estimate" id="estimate"></div>
-      <div><label class="f sm" for="note">הערה (לא חובה)</label><textarea id="note" placeholder="למשל: צריכים חדר משפחתי, או 'הזמנו!'">${esc(draft.note)}</textarea></div>
+      <div><label class="f sm" for="note">הערה (לא חובה)</label><textarea id="note" placeholder="למשל: צריכים חדר משפחתי">${esc(draft.note)}</textarea></div>
       <div class="send-row"><button class="btn big confirm" id="save" type="button">${isIn ? "עדכון הפרטים" : "אנחנו בפנים! 🎿"}</button><span class="vstatus" id="vstatus" role="status"></span></div>
-      <p class="tiny">הרישום כאן הוא בשביל הקבוצה. המקום נסגר רק מול ${esc(A.name.split(" ")[0])}.</p>
-      ${isIn ? '<button type="button" class="linkbtn danger" id="cancel">לא מגיעים בסוף? ביטול ההגעה</button>' : ""}`;
+      ${isIn ? '<button type="button" class="linkbtn danger" id="cancel">לא מגיעים בסוף? ביטול ההרשמה</button>' : ""}`;
     renderEstimate();
 
     $("eq").oninput = () => { sync(); renderEstimate(); };
@@ -186,7 +167,7 @@
       sync();
       const st = $("vstatus");
       if (!clean(draft.name)) { st.className = "vstatus err"; st.textContent = "כתבו את שם המשפחה"; $("fname").focus(); return; }
-      if (status === "yes" && draft.k > 0 && !draft.ages) { st.className = "vstatus err"; st.textContent = "חסרים גילאי הילדים (בשביל המחיר מבבי)"; $("ages").focus(); return; }
+      if (status === "yes" && draft.k > 0 && !draft.ages) { st.className = "vstatus err"; st.textContent = "חסרים גילאי הילדים"; $("ages").focus(); return; }
       const prev = rsvps[keyOf(draft.name)];
       if (status === "yes" && prev && prev.status === "yes" && (!saved || keyOf(saved.name) !== keyOf(draft.name)) && !confirm(`משפחת ${clean(draft.name)} כבר אישרה. לעדכן את הפרטים שלה?`)) return;
       $("save").disabled = true; st.className = "vstatus"; st.textContent = "שומר…";
@@ -194,7 +175,7 @@
         const x = Object.assign({}, draft, { status });
         await saveRsvp(x);
         saved = rsvps[keyOf(draft.name)]; draft.name = saved.name;
-        st.className = "vstatus good"; st.textContent = status === "yes" ? "יש! אתם בפנים 🎉 עכשיו וואטסאפ לבבי" : "ההגעה בוטלה";
+        st.className = "vstatus good"; st.textContent = status === "yes" ? "יש! אתם בפנים 🎉" : "ההגעה בוטלה";
         if (status === "yes") confetti();
         renderWhoMini(); renderBoard(); renderNext(status === "yes");
         if (status === "yes" && window.matchMedia("(max-width:860px)").matches) $("rsvp-next").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -204,7 +185,7 @@
       }
     };
     $("save").onclick = () => submit("yes");
-    if ($("cancel")) $("cancel").onclick = () => { if (confirm("לבטל את ההגעה של משפחת " + saved.name + "?")) submit("no"); };
+    if ($("cancel")) $("cancel").onclick = () => { if (confirm("לבטל את ההרשמה של משפחת " + saved.name + "?")) submit("no"); };
   }
 
   function confetti() {
@@ -240,8 +221,8 @@
           ${eqc ? `<tr><td>השכרת ציוד: ${c.eq} × ${eur(D.rental)}</td><td>${eur(eqc)}</td></tr>` : ""}
           <tr><td>מס עירוני: ${n} × ${D.nights} לילות × €2.20</td><td>${eur(tax)}</td></tr>
         </table>
-        <p class="tiny">${c.k ? "הילדים מחושבים כמו מבוגרים. אם בבי ייתן מחיר ילד נמוך יותר, הסכום ירד. " : ""}לא כולל ארוחות ערב, שיעורים וקייטנה.</p>
-        <button type="button" class="btn big confirm" id="calc-go">אלה אנחנו! לאישור הגעה</button>
+        <p class="tiny">${c.k ? "הילדים מחושבים כמו מבוגרים. אם יהיה מחיר ילד נמוך יותר, הסכום ירד. " : ""}לא כולל ארוחות ערב, שיעורים וקייטנה.</p>
+        <button type="button" class="btn big confirm" id="calc-go">אלה אנחנו! להרשמה</button>
       </div>`;
     $("calc").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const k = b.dataset.c; calc[k] = Math.max(k === "a" ? 1 : 0, Math.min(k === "eq" ? 20 : 12, calc[k] + Number(b.dataset.d))); if (calc.eq > calc.a + calc.k) calc.eq = calc.a + calc.k; store.set("ski2027-calc2", calc); renderCalc(); }));
     $("calc-go").onclick = () => {
@@ -256,7 +237,7 @@
     const tax = D.cityTax * D.nights * (a + k);
     const total = (a + k) * D.price + eq * D.rental + tax;
     $("estimate").innerHTML = `<div class="est-top"><span>הערכה למשפחה</span><b class="num">${eur(total)}</b></div>
-      <div class="tiny">${a + k} × ${eur(D.price)}${eq ? ` + ציוד ${eq} × ${eur(D.rental)}` : ""} + מס עירוני ${eur(tax)}${k ? ". ילדים מחושבים כמו מבוגרים עד שבבי ייתן מחיר" : ""}</div>`;
+      <div class="tiny">${a + k} × ${eur(D.price)}${eq ? ` + ציוד ${eq} × ${eur(D.rental)}` : ""} + מס עירוני ${eur(tax)}${k ? ". ילדים מחושבים כמו מבוגרים" : ""}</div>`;
   }
 
   function renderNext(justSaved) {
@@ -264,23 +245,22 @@
     const el = $("rsvp-next");
     if (!x) {
       el.className = "panel next idle";
-      el.innerHTML = `<span class="sn">2</span><h3>אחרי האישור: וואטסאפ ל${esc(A.name)}</h3><p>כאן תופיע הודעה מוכנה עם כל הפרטים שלכם ומספר ההצעה. לחיצה אחת פותחת אותה בוואטסאפ.</p>`;
+      el.innerHTML = `<span class="sn">✓</span><h3>אחרי ההרשמה</h3><p>תופיעו ברשימת "מי כבר בפנים", ונעדכן את כל הרשומים לגבי ההזמנה והתשלום.</p>`;
       return;
     }
     if (x.status === "no") {
       el.className = "panel next";
-      el.innerHTML = `<h3>ההגעה בוטלה</h3><p>חבל שלא הפעם. אם משהו משתנה, אפשר לאשר שוב כאן עד ${dl()}.</p>`;
+      el.innerHTML = `<h3>ההרשמה בוטלה</h3><p>חבל שלא הפעם. אם משהו משתנה, אפשר להירשם שוב כאן עד ${dl()}.</p>`;
       return;
     }
-    const text = waText(x);
+    const n = (x.a || 0) + (x.k || 0);
+    const total = n * D.price + (x.eq || 0) * D.rental + D.cityTax * D.nights * n;
+    const share = `נרשמנו לסקי פורים במאירהופן 🎿 מי מצטרף? ${location.origin && location.origin.startsWith("http") ? location.origin : "https://ski.brandt.best"}`;
     el.className = "panel next ready" + (justSaved ? " pop" : "");
-    el.innerHTML = `<span class="sn">2</span><h3>יש! אתם בפנים 🎉 עכשיו שולחים ל${esc(A.name.split(" ")[0])}</h3>
-      <p>האישור כאן הוא רק בשביל הקבוצה. המקום נשמר רק אחרי שסוגרים מול ${esc(A.name.split(" ")[0])}. זו ההודעה שתישלח, ואפשר לערוך אותה בוואטסאפ לפני השליחה.</p>
-      <pre class="wa-preview">${esc(text)}</pre>
-      <a class="btn wa big" href="${waLink(text)}" target="_blank" rel="noopener">${WA_ICON} פתיחה בוואטסאפ ושליחה ל${esc(A.name.split(" ")[0])}</a>
-      <div class="tiny">לא נפתח? שמרו את המספר <bdi dir="ltr">${A.phoneDisplay}</bdi> והדביקו את ההודעה. <button type="button" class="linkbtn" id="copy">העתקת ההודעה</button></div>
-      <p class="tiny">צעד 3: ${esc(A.name.split(" ")[0])} חוזר אליכם עם ההזמנה והתשלום. כשסגרתם, עדכנו כאן בהערה "הזמנו".</p>`;
-    $("copy").onclick = async () => { try { await navigator.clipboard.writeText(text); $("copy").textContent = "הועתק ✓"; } catch (e) { $("copy").textContent = "לא הצלחתי להעתיק"; } };
+    el.innerHTML = `<span class="sn">✓</span><h3>יש! משפחת ${esc(x.name)} בפנים 🎉</h3>
+      <p>${x.a} מבוגרים${x.k ? `, ${x.k} ילדים` : ""}${x.eq ? ` · ציוד ל-${x.eq}` : ""} · הערכה: ${eur(total)}</p>
+      <p>נעדכן את כל הרשומים לגבי ההזמנה והתשלום. אפשר לחזור ולעדכן פרטים כאן בכל רגע.</p>
+      <a class="btn wa big" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">${WA_ICON} שתפו בקבוצה ותזרזו את השאר</a>`;
   }
 
   function renderBoard() {
@@ -289,7 +269,7 @@
       ? `${t.coming.length === 1 ? "משפחה אחת" : t.coming.length + " משפחות"} כבר בפנים: ${t.ppl} נוסעים (${t.adults} מבוגרים, ${t.kids} ילדים). חסרים רק אתם?`
       : "עוד אף משפחה לא אישרה. תהיו הראשונים.";
     if (!t.coming.length) {
-      $("board").innerHTML = `<div class="panel empty"><p>הרשימה ריקה כרגע. משפחה שמאשרת הגעה מופיעה כאן מיד.</p><a class="btn" href="#rsvp">לאישור הגעה</a></div>`;
+      $("board").innerHTML = `<div class="panel empty"><p>הרשימה ריקה כרגע. משפחה שנרשמת מופיעה כאן מיד.</p><a class="btn" href="#rsvp">לאישור הגעה</a></div>`;
       return;
     }
     $("board").innerHTML = t.coming.map((x) => {
@@ -320,18 +300,17 @@
   }
 
   function renderFaq() {
-    const first = esc(A.name.split(" ")[0]);
     const q = [
-      ["כמה עולה לילדים?", `${first} נותן מחיר ילד לפי גיל. כתבו את הגילאים בטופס והם נכנסים אוטומטית להודעה אליו.`],
-      ["יש חדרים למשפחה עם 3 ילדים?", `תלוי בזמינות במלון. ${first} בודק לכל משפחה, ולכן כדאי לסגור מוקדם. המחיר שבדף הוא לאדם בחדר זוגי.`],
+      ["כמה עולה לילדים?", "בינתיים המחשבון מחשב ילדים כמו מבוגרים. אם יהיה מחיר ילד נמוך יותר, נעדכן. כתבו את גילאי הילדים בהרשמה."],
+      ["יש חדרים למשפחה עם 3 ילדים?", "תלוי בזמינות במלון, ולכן כדאי להירשם מוקדם. המחיר שבדף הוא לאדם בחדר זוגי."],
       ["מה עם ארוחת ערב?", "כלולה רק ארוחת בוקר. בערב יוצאים למסעדות בעיירה, במרחק הליכה מהמלון."],
-      ["שיעורים וקייטנה לילדים?", `יש שיעורי סקי וסנובורד (מ-€179). קייטנת סקי בעברית פועלת בתאריכים נבחרים, אז שאלו את ${first} אם היא פועלת בשבוע שלנו.`],
+      ["שיעורים וקייטנה לילדים?", `יש שיעורי סקי וסנובורד (מ-€179). קייטנת סקי בעברית פועלת בתאריכים נבחרים, ונבדוק אם היא פועלת בשבוע שלנו.`],
       ["לאן טסים ומתי?", `טיסה ישירה במטוס הסקי של Skideal ל${esc(D.flightsTo)}, הלוך ביום ${dow(D.from)} <bdi dir="ltr">${dm(D.from)}</bdi> וחזור ביום ${dow(D.to)} <bdi dir="ltr">${dm(D.to)}</bdi>. השעות והשדה הסופי עשויים להשתנות. מאינסברוק הנסיעה לעיירה כשעה, ממינכן כשעתיים.`],
       ["מה עם הכבודה והציוד?", "25 ק\"ג לנוסע כולל ציוד סקי או סנובורד, ועוד תיק גב עד 5 ק\"ג. מי שמביא ציוד משלו לא משלם על הטסה. השכרה במקום: €99 ל-6 ימים."],
       ["האותיות הקטנות", `<ul class="fine">${D.fine.map((x) => `<li>${esc(x)}</li>`).join("")}<li>מס תיירות עירוני €2.20 לאדם ללילה, משלמים במלון.</li></ul>`],
     ];
     $("faq-list").innerHTML = q.map(([h, b]) => `<details class="qa"><summary>${h}</summary><div>${b}</div></details>`).join("");
-    $("footer").innerHTML = `<span>סקי פורים 2027 · ${esc(D.resort)}</span><span>${esc(A.name)}, ${esc(A.role)} · <a href="https://wa.me/${A.whatsapp}" target="_blank" rel="noopener"><bdi dir="ltr">${A.phoneDisplay}</bdi></a></span><span>עודכן <bdi dir="ltr">${dm(T.lastUpdated)}.${T.lastUpdated.slice(0, 4)}</bdi></span>`;
+    $("footer").innerHTML = `<span>סקי פורים 2027 · ${esc(D.resort)}</span><span>חבילה של Skideal</span><span>עודכן <bdi dir="ltr">${dm(T.lastUpdated)}.${T.lastUpdated.slice(0, 4)}</bdi></span>`;
   }
 
   function watchToc() {
