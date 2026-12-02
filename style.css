@@ -353,3 +353,16 @@ table.ex.sum tr.tot td{border-top:2px solid var(--ink);font-family:var(--f-displ
 @media (prefers-reduced-motion:reduce){.j-chip.sk::after{animation:none}}
 .fam.sk{height:86px;border-inline-start-color:var(--line);background:linear-gradient(90deg,var(--surface),var(--lane),var(--surface));background-size:200% 100%;animation:skb 1.2s infinite}
 @keyframes skb{to{background-position:-200% 0}}
+
+/* traveler names */
+.f.sm small{font-family:var(--f-body);font-weight:400;color:var(--muted);font-size:13px;margin-inline-start:6px}
+.people{display:flex;flex-direction:column;gap:6px}
+.prow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center}
+.prow.kid{grid-template-columns:78px minmax(0,1fr) 72px}
+.pl{font-size:13.5px;font-weight:700;color:var(--muted)}
+.rsvp .prow input{padding:8px 10px;font-size:15.5px}
+.rsvp .prow input.age{text-align:center}
+.names{display:flex;flex-wrap:wrap;gap:5px}
+.names span{font-size:13px;background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:1px 8px;font-weight:600}
+.names span.kid{background:var(--accent-soft);color:var(--accent)}
+.names small{opacity:.75}

@@ -33,7 +33,7 @@
     try { d = JSON.parse(v.comment || "{}"); } catch (e) { return null; }
     const name = clean(d.n);
     if (!name) return null;
-    return { name, status: c === "no" ? "no" : "yes", a: d.a || 0, k: d.k || 0, ages: d.ages || "", eq: d.eq || 0, note: d.note || "", ts: v.ts };
+    return { name, status: c === "no" ? "no" : "yes", a: d.a || 0, k: d.k || 0, ages: d.ages || "", ad: d.ad || [], kd: d.kd || [], eq: d.eq || 0, note: d.note || "", ts: v.ts };
   }
   async function loadRsvps() {
     if (!api) { rsvps = store.get(LS, {}); return; }
@@ -50,7 +50,11 @@
   }
   async function saveRsvp(x) {
     const name = clean(x.name);
-    const detail = JSON.stringify({ n: name, a: x.a, k: x.k, ages: x.ages.slice(0, 80), eq: x.eq, note: x.note.slice(0, 250) });
+    const nm = (t) => String(t || "").trim().slice(0, 20);
+    const ad = (x.ad || []).slice(0, x.a).map(nm), kd = (x.kd || []).slice(0, x.k).map((c) => [nm(c[0]), String(c[1] || "").trim().slice(0, 3)]);
+    const base = { n: name, a: x.a, k: x.k, ages: x.ages.slice(0, 80), ad, kd, eq: x.eq };
+    const room = 495 - JSON.stringify(Object.assign({ note: "" }, base)).length;
+    const detail = JSON.stringify(Object.assign(base, { note: x.note.slice(0, Math.max(0, Math.min(250, room))) }));
     const v = { family: name, choices: { [D.id]: x.status === "no" ? "no" : "fav" }, comment: detail };
     if (api) {
       // text/plain avoids a CORS preflight, which Apps Script does not answer
@@ -139,13 +143,20 @@
   }
 
   /* RSVP form */
-  let draft = { name: "", a: 2, k: 0, ages: "", eq: 0, note: "" };
+  let draft = { name: "", a: 2, k: 0, ages: "", ad: [], kd: [], eq: 0, note: "" };
   let saved = null; // the entry this browser saved or picked
   function loadMine() {
     const mine = rsvps[keyOf(store.get(ME, ""))];
     if (mine) { saved = mine; draft = JSON.parse(JSON.stringify(mine)); }
+    fixPeople();
+  }
+  function fixPeople() {
+    draft.ad = (draft.ad || []).slice(0, draft.a); while (draft.ad.length < draft.a) draft.ad.push("");
+    const old = (draft.ages || "").split(/[,\s]+/).filter(Boolean);
+    draft.kd = (draft.kd || []).slice(0, draft.k); while (draft.kd.length < draft.k) draft.kd.push(["", old[draft.kd.length] || ""]);
   }
   function renderForm() {
+    fixPeople();
     const stepper = (key, label, val) => `<span class="stepper"><span class="sl">${label}</span><button type="button" data-step="${key}" data-d="-1" aria-label="פחות ${label}">−</button><output class="num">${val}</output><button type="button" data-step="${key}" data-d="1" aria-label="עוד ${label}">+</button></span>`;
     const isIn = saved && saved.status === "yes";
     $("rsvp-form").innerHTML = `
@@ -156,8 +167,11 @@
       <div>
         <span class="f">כמה אנחנו</span>
         <div class="vb-row">${stepper("a", "מבוגרים", draft.a)}${stepper("k", "ילדים", draft.k)}</div>
-        <label class="f sm" for="ages">גילאי הילדים</label>
-        <input id="ages" type="text" placeholder="למשל: 6, 9, 13" value="${esc(draft.ages)}"${draft.k ? "" : " disabled"}>
+        <span class="f sm">מי נוסע? <small>שם פרטי לכל אחד${draft.k ? ", וגיל לילדים" : ""}</small></span>
+        <div class="people">
+          ${draft.ad.map((n, i) => `<div class="prow"><span class="pl">מבוגר ${i + 1}</span><input type="text" data-ad="${i}" maxlength="20" autocomplete="off" placeholder="שם פרטי" value="${esc(n)}"></div>`).join("")}
+          ${draft.kd.map((c, i) => `<div class="prow kid"><span class="pl">ילד/ה ${i + 1}</span><input type="text" data-kd="${i}" maxlength="20" autocomplete="off" placeholder="שם פרטי" value="${esc(c[0])}"><input type="number" data-kage="${i}" min="0" max="17" inputmode="numeric" class="num age" placeholder="גיל" aria-label="גיל ילד/ה ${i + 1}" value="${esc(c[1])}"></div>`).join("")}
+        </div>
         <label class="f sm" for="eq">כמה צריכים השכרת ציוד (€99 לאדם)</label>
         <input id="eq" type="number" min="0" max="20" value="${draft.eq}" inputmode="numeric" class="num">
       </div>
@@ -168,13 +182,18 @@
     renderEstimate();
 
     $("eq").oninput = () => { sync(); renderEstimate(); };
-    const sync = () => { draft.name = $("fname").value; draft.ages = $("ages").value.trim(); draft.eq = Math.max(0, Math.min(20, Number($("eq").value) || 0)); draft.note = $("note").value.trim(); };
-    $("rsvp-form").querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { sync(); const k = b.dataset.step; draft[k] = Math.max(k === "a" ? 1 : 0, Math.min(12, draft[k] + Number(b.dataset.d))); if (!draft.k) draft.ages = ""; renderForm(); }));
+    const sync = () => { draft.name = $("fname").value;
+      $("rsvp-form").querySelectorAll("[data-ad]").forEach((e) => (draft.ad[+e.dataset.ad] = e.value.trim()));
+      $("rsvp-form").querySelectorAll("[data-kd]").forEach((e) => (draft.kd[+e.dataset.kd][0] = e.value.trim()));
+      $("rsvp-form").querySelectorAll("[data-kage]").forEach((e) => (draft.kd[+e.dataset.kage][1] = e.value.trim()));
+      draft.ages = draft.kd.map((c) => c[1]).filter(Boolean).join(", "); draft.eq = Math.max(0, Math.min(20, Number($("eq").value) || 0)); draft.note = $("note").value.trim(); };
+    $("rsvp-form").querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { sync(); const k = b.dataset.step; draft[k] = Math.max(k === "a" ? 1 : 0, Math.min(12, draft[k] + Number(b.dataset.d))); fixPeople(); renderForm(); }));
     const submit = async (status) => {
       sync();
       const st = $("vstatus");
       if (!clean(draft.name)) { st.className = "vstatus err"; st.textContent = "כתבו את שם המשפחה"; $("fname").focus(); return; }
-      if (status === "yes" && draft.k > 0 && !draft.ages) { st.className = "vstatus err"; st.textContent = "חסרים גילאי הילדים"; $("ages").focus(); return; }
+      const missAge = draft.kd.findIndex((c) => !c[1]);
+      if (status === "yes" && missAge >= 0) { st.className = "vstatus err"; st.textContent = "חסר גיל לילד/ה " + (missAge + 1); $("rsvp-form").querySelector(`[data-kage="${missAge}"]`).focus(); return; }
       const prev = rsvps[keyOf(draft.name)];
       if (status === "yes" && prev && prev.status === "yes" && (!saved || keyOf(saved.name) !== keyOf(draft.name)) && !confirm(`משפחת ${clean(draft.name)} כבר אישרה. לעדכן את הפרטים שלה?`)) return;
       $("save").disabled = true; st.className = "vstatus"; st.textContent = "שומר…";
@@ -233,7 +252,7 @@
       </div>`;
     $("calc").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const k = b.dataset.c; calc[k] = Math.max(k === "a" ? 1 : 0, Math.min(k === "eq" ? 20 : 12, calc[k] + Number(b.dataset.d))); if (calc.eq > calc.a + calc.k) calc.eq = calc.a + calc.k; store.set("ski2027-calc2", calc); renderCalc(); }));
     $("calc-go").onclick = () => {
-      draft.a = calc.a; draft.k = calc.k; draft.eq = calc.eq; if (!draft.k) draft.ages = "";
+      draft.a = calc.a; draft.k = calc.k; draft.eq = calc.eq; fixPeople();
       renderForm(); $("rsvp").scrollIntoView({ behavior: "smooth" });
       setTimeout(() => { const f = $("fname"); if (f && !f.value) f.focus({ preventScroll: true }); }, 600);
     };
@@ -285,6 +304,7 @@
       const mine = saved && keyOf(saved.name) === keyOf(x.name);
       return `<div class="fam yes${mine ? " mine" : ""}"><div class="fam-top"><b>משפחת ${esc(x.name)}</b>${booked ? '<span class="st booked">הזמינו ✓</span>' : '<span class="st yes">מגיעים</span>'}</div>
         <div class="tiny">${x.a} מבוגרים${x.k ? `, ${x.k} ילדים` : ""}${x.ages ? ` (${esc(x.ages)})` : ""}${x.eq ? ` · ציוד ל-${x.eq}` : ""}</div>
+        ${(x.ad || []).some(Boolean) || (x.kd || []).some((c) => c[0]) ? `<div class="names">${(x.ad || []).filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join("")}${(x.kd || []).filter((c) => c[0]).map((c) => `<span class="kid">${esc(c[0])}${c[1] ? ` <small>${esc(c[1])}</small>` : ""}</span>`).join("")}</div>` : ""}
         ${x.note && !booked ? `<div class="fam-note">${esc(x.note)}</div>` : ""}
         ${mine ? "" : `<button type="button" class="linkbtn" data-pick="${esc(keyOf(x.name))}">זו המשפחה שלנו, לעדכון ←</button>`}</div>`;
     }).join("");
