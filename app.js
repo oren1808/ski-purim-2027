@@ -65,7 +65,7 @@
   /* ---------------- WhatsApp ---------------- */
   function waText(x) {
     const lines = [
-      `היי ${A.name.split(" ")[0]}, ${x && x.name ? `כאן משפחת ${clean(x.name)} ` : ""}מקבוצת הסקי של פורים (ההצעה שנשלחה לניר הורוביץ).`,
+      `היי ${A.name.split(" ")[0]}, ${x && x.name ? `כאן משפחת ${clean(x.name)} ` : ""}מקבוצת הסקי של פורים (ההצעה שנשלחה לניר הורוביץ, עם הנחת הקבוצה של €${D.discount} לאדם).`,
       `אנחנו רוצים להצטרף לחופשה ב${D.resort}, ${D.hotel}, ${dm(D.from)}–${dm(D.to)}.2027.`,
       `מספר הצעה: ${D.id}`,
     ];
@@ -97,9 +97,9 @@
     const urgency = t.ms < 864e5 ? " u3" : t.ms < 2 * 864e5 ? " u2" : " u1";
     el.className = "timer" + urgency;
     const cell = (n, l) => `<div class="t-cell"><b class="num">${pad(n)}</b><span>${l}</span></div>`;
-    el.innerHTML = `<div class="t-head">נשאר לאשר מול ${esc(A.name)}</div>
+    el.innerHTML = `<div class="t-head">⏳ נשאר לסגור מול ${esc(A.name.split(" ")[0])}</div>
       <div class="t-cells" dir="ltr">${cell(t.d, "ימים")}<i>:</i>${cell(t.h, "שעות")}<i>:</i>${cell(t.m, "דקות")}<i>:</i>${cell(t.s, "שניות")}</div>
-      <div class="t-sub">הדדליין: ${dl()}. אחרי זה המקומות והמחיר לא מובטחים.</div>`;
+      <div class="t-sub">עד ${dl()}. אחרי זה ההנחה והמקומות לא מובטחים.</div>`;
     mini.innerHTML = `⏳ <bdi dir="ltr" class="num">${t.d ? t.d + "d " : ""}${pad(t.h)}:${pad(t.m)}:${pad(t.s)}</bdi>`;
     mini.className = "mini-timer" + urgency;
   }
@@ -112,30 +112,41 @@
   }
 
   function renderHero() {
-    $("eyebrow").innerHTML = `${esc(D.resort)} · ${esc(D.hotel)}`;
-    $("hero-sub").innerHTML = `שבוע סקי בפורים, <bdi dir="ltr">${dm(D.from)}–${dm(D.to)}.2027</bdi>, ${dow(D.from)} עד ${dow(D.to)}. טיסה ישירה, חצי פנסיון וסקי פס, מ-${eur(D.price)} לאדם.`;
-    $("chips").innerHTML = [
-      `<span class="chip">✈ ${D.flights.map((f) => `${f.dir} ${dm(f.date)} <bdi dir="ltr">${f.dep}</bdi>`).join(" · ")}</span>`,
-      `<span class="chip">⛷ ${esc(D.skiArea)}, ${D.km} ק"מ מסלולים</span>`,
-      `<span class="chip">🍽 חצי פנסיון</span>`,
-    ].join("");
+    $("eyebrow").innerHTML = `${esc(D.valley)}, ${esc(D.country)} · ${esc(D.hotel)}`;
+    $("hero-sub").innerHTML = `${dm(D.from)} עד ${dm(D.to)}.2027 · ${D.nights} לילות · טיסה ישירה, מלון ספא וסקי פס לכל העמק`;
+    $("price-tag").innerHTML = `<span class="pt-was"><s>${eur(D.listPrice)}</s> <span class="pt-off">€${D.discount} הנחה לקבוצה 🎉</span></span>
+      <span class="pt-now num">${eur(D.price)}</span><span class="pt-for">לאדם מעל גיל 12 בחדר זוגי. ילדים: לפי בבי</span>`;
   }
-
-  function renderKpis() {
+  function renderPlace() {
+    const P = D.photos || {};
+    if (P.hero) document.querySelector(".hero").style.setProperty("--hero-img", `url("${P.hero}")`);
+    const card = (img, alt, tag, title, lead, pts, links) => `<article class="show">
+      <div class="show-img"${img ? ` style="background-image:url('${img}')"` : ""} role="img" aria-label="${esc(alt)}"><span class="show-tag">${tag}</span></div>
+      <div class="show-body"><h2>${title}</h2><p class="lead">${lead}</p>
+        <ul class="pts">${pts.map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${t}</li>`).join("")}</ul>
+        <div class="links">${links}</div></div></article>`;
+    $("place").innerHTML =
+      card(P.town, "העיירה מאירהופן בחורף", "🏨 המלון", esc(D.hotel),
+        "מלון בוטיק 4 כוכבים בלב מאירהופן, ליד הרכבל. Skideal מגדירים אותו המלון הטוב בעיירה.",
+        [["🏊", "בריכה על הגג וג'קוזי חיצוני, עם נוף להרים"], ["🧖", "ספא חינם: סאונות, מקלחות ארומטיות וחדר כושר"], ["🪟", "50 חדרים בלבד, עם חלונות פנורמיים"], ["🥐", "ארוחת בוקר כל יום, ובערב מסעדות בעיירה במרחק הליכה"]],
+        `<a class="btn" href="${esc(D.hotelUrl)}" target="_blank" rel="noopener">לתמונות המלון</a>`) +
+      card(P.ahorn, "משפחה ליד הרכבל בהר אהורן", "⛷ אתר הסקי", "מאירהופן והצילרטל",
+        `סקי פס ${esc(D.skiArea)} ל-6 ימים: ${D.km} ק"מ מסלולים בכל העמק, כולל הקרחון.`,
+        [["🏔", "קרחון הינטרטוקס עד 3,250 מ', שלג אמין גם בסוף מרץ"], ["😱", "הארקירי: המסלול התלול באוסטריה, שיפוע 78%"], ["🏂", "PenkenPark, פארק סנובורד ברמה עולמית"], ["🧒", "גן סקי לילדים בפנקן, ומסלול עמק של 5.5 ק\"מ באהורן"]],
+        `<a class="btn" href="${esc(D.skiAreaUrl)}" target="_blank" rel="noopener">לאתר הסקי</a>`) +
+      (P.kids ? `<figure class="strip"><div style="background-image:url('${P.kids}')" role="img" aria-label="גן הסקי לילדים בפנקן"></div><div style="background-image:url('${P.hero}')" role="img" aria-label="גולשים על מסלול רחב במאירהופן"></div><figcaption>${esc(P.credit || "")}</figcaption></figure>` : "");
+  }
+  function renderWhoMini() {
     const t = totals();
-    $("kpis").innerHTML = `
-      <a class="kpi ok" href="#who"><span class="l">משפחות שאישרו</span><span class="n num">${t.coming.length}</span><span class="d">${t.coming.length ? "ראו מי ברשימה" : "היו הראשונים לאשר"}</span></a>
-      <a class="kpi gold" href="#who"><span class="l">נוסעים</span><span class="n num">${t.ppl}</span><span class="d">${t.ppl ? `${t.adults} מבוגרים, ${t.kids} ילדים` : "—"}</span></a>
-      <a class="kpi hot" href="#rsvp"><span class="l">הדדליין</span><span class="n">יום ${DL.dow}</span><span class="d"><bdi dir="ltr">${DL.d}.${DL.m}</bdi> בשעה <bdi dir="ltr">${DL.hm}</bdi></span></a>
-      <a class="kpi" href="#deal"><span class="l">מחיר לאדם</span><span class="n num">${eur(D.price)}</span><span class="d">7 לילות, הכל כלול חוץ מציוד</span></a>`;
+    $("who-mini").innerHTML = t.coming.length ? `<a href="#who">🙌 ${t.coming.length === 1 ? "משפחה אחת כבר בפנים" : t.coming.length + " משפחות כבר בפנים"}</a>` : "";
   }
 
   function renderSteps() {
-    $("how-sub").innerHTML = `עד ${dl()}. כל משפחה סוגרת מול ${esc(A.name)} מ-Skideal בעצמה.`;
+    const first = esc(A.name.split(" ")[0]);
     $("steps").innerHTML = `
-      <li class="step"><span class="sn">1</span><div><h3>מאשרים הגעה כאן באתר</h3><p>כותבים את שם המשפחה, כמה אנשים וגילאי הילדים, ולוחצים "מאשרים הגעה". ככה כולם רואים מי בפנים.</p><a class="btn" href="#rsvp">לסימון הגעה</a></div></li>
-      <li class="step"><span class="sn">2</span><div><h3>שולחים וואטסאפ ל${esc(A.name)}</h3><p>אחרי האישור נפתחת הודעה מוכנה עם כל הפרטים ומספר ההצעה. רק לוחצים "שליחה" בוואטסאפ.</p><a class="btn wa" href="${waLink(waText(null))}" target="_blank" rel="noopener">${WA_ICON} וואטסאפ ל${esc(A.name.split(" ")[0])}, <bdi dir="ltr">${A.phoneDisplay}</bdi></a></div></li>
-      <li class="step"><span class="sn">3</span><div><h3>סוגרים את ההזמנה מול ${esc(A.name.split(" ")[0])}</h3><p>${esc(A.name.split(" ")[0])} חוזר אליכם עם פרטי ההזמנה, מחיר לילדים והתשלום. כשההזמנה נסגרה, חוזרים לכאן ומעדכנים בהערה "הזמנו".</p></div></li>`;
+      <li class="step"><span class="sn">1</span><div><h3>רושמים את המשפחה</h3><p>שם, כמה אנחנו ומה צריך. לוקח דקה.</p></div></li>
+      <li class="step"><span class="sn">2</span><div><h3>שולחים וואטסאפ ל${first}</h3><p>ההודעה כבר כתובה, רק ללחוץ שלח.</p></div></li>
+      <li class="step"><span class="sn">3</span><div><h3>סוגרים ונוסעים</h3><p>${first} סוגר איתכם מחיר, חדרים ותשלום.</p></div></li>`;
   }
 
   /* RSVP form */
@@ -161,10 +172,14 @@
         <label class="f sm" for="eq">כמה צריכים השכרת ציוד (€99 לאדם)</label>
         <input id="eq" type="number" min="0" max="20" value="${draft.eq}" inputmode="numeric" class="num">
       </div>
+      <div class="estimate" id="estimate"></div>
       <div><label class="f sm" for="note">הערה (לא חובה)</label><textarea id="note" placeholder="למשל: צריכים חדר משפחתי, או 'הזמנו!'">${esc(draft.note)}</textarea></div>
-      <div class="send-row"><button class="btn big confirm" id="save" type="button">${isIn ? "עדכון הפרטים" : "✓ מאשרים הגעה"}</button><span class="vstatus" id="vstatus" role="status"></span></div>
+      <div class="send-row"><button class="btn big confirm" id="save" type="button">${isIn ? "עדכון הפרטים" : "אנחנו בפנים! 🎿"}</button><span class="vstatus" id="vstatus" role="status"></span></div>
+      <p class="tiny">הרישום כאן הוא בשביל הקבוצה. המקום נסגר רק מול ${esc(A.name.split(" ")[0])}.</p>
       ${isIn ? '<button type="button" class="linkbtn danger" id="cancel">לא מגיעים בסוף? ביטול ההגעה</button>' : ""}`;
+    renderEstimate();
 
+    $("eq").oninput = () => { sync(); renderEstimate(); };
     const sync = () => { draft.name = $("fname").value; draft.ages = $("ages").value.trim(); draft.eq = Math.max(0, Math.min(20, Number($("eq").value) || 0)); draft.note = $("note").value.trim(); };
     $("rsvp-form").querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { sync(); const k = b.dataset.step; draft[k] = Math.max(k === "a" ? 1 : 0, Math.min(12, draft[k] + Number(b.dataset.d))); if (!draft.k) draft.ages = ""; renderForm(); }));
     const submit = async (status) => {
@@ -179,8 +194,9 @@
         const x = Object.assign({}, draft, { status });
         await saveRsvp(x);
         saved = rsvps[keyOf(draft.name)]; draft.name = saved.name;
-        st.className = "vstatus good"; st.textContent = status === "yes" ? "אושר! עכשיו וואטסאפ לבבי" : "ההגעה בוטלה";
-        renderKpis(); renderBoard(); renderNext(status === "yes");
+        st.className = "vstatus good"; st.textContent = status === "yes" ? "יש! אתם בפנים 🎉 עכשיו וואטסאפ לבבי" : "ההגעה בוטלה";
+        if (status === "yes") confetti();
+        renderWhoMini(); renderBoard(); renderNext(status === "yes");
         if (status === "yes" && window.matchMedia("(max-width:860px)").matches) $("rsvp-next").scrollIntoView({ behavior: "smooth", block: "start" });
         setTimeout(renderForm, 1400);
       } catch (e) {
@@ -189,6 +205,31 @@
     };
     $("save").onclick = () => submit("yes");
     if ($("cancel")) $("cancel").onclick = () => { if (confirm("לבטל את ההגעה של משפחת " + saved.name + "?")) submit("no"); };
+  }
+
+  function confetti() {
+    if (window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    const bits = ["❄", "🎿", "⛷", "🏂", "🎉", "❄", "🎭", "❄"];
+    for (let i = 0; i < 46; i++) {
+      const b = document.createElement("i");
+      b.textContent = bits[i % bits.length];
+      b.style.left = Math.random() * 100 + "vw";
+      b.style.animationDelay = Math.random() * 0.6 + "s";
+      b.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+      b.style.fontSize = 16 + Math.random() * 18 + "px";
+      box.appendChild(b);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 4200);
+  }
+
+  function renderEstimate() {
+    const a = draft.a, k = draft.k, eq = Math.max(0, Math.min(20, Number(($("eq") || {}).value) || 0));
+    const tax = D.cityTax * D.nights * (a + k);
+    const total = a * D.price + eq * D.rental + tax;
+    $("estimate").innerHTML = `<div class="est-top"><span>הערכה למשפחה</span><b class="num">${eur(total)}</b></div>
+      <div class="tiny">${a} × ${eur(D.price)}${eq ? ` + ציוד ${eq} × ${eur(D.rental)}` : ""} + מס עירוני ${eur(tax)}${k ? `. ${k === 1 ? "הילד" : `${k} הילדים`}: לפי המחיר מבבי` : ""}</div>`;
   }
 
   function renderNext(justSaved) {
@@ -206,7 +247,7 @@
     }
     const text = waText(x);
     el.className = "panel next ready" + (justSaved ? " pop" : "");
-    el.innerHTML = `<span class="sn">2</span><h3>מעולה! עכשיו שולחים ל${esc(A.name)}</h3>
+    el.innerHTML = `<span class="sn">2</span><h3>יש! אתם בפנים 🎉 עכשיו שולחים ל${esc(A.name.split(" ")[0])}</h3>
       <p>האישור כאן הוא רק בשביל הקבוצה. המקום נשמר רק אחרי שסוגרים מול ${esc(A.name.split(" ")[0])}. זו ההודעה שתישלח, ואפשר לערוך אותה בוואטסאפ לפני השליחה.</p>
       <pre class="wa-preview">${esc(text)}</pre>
       <a class="btn wa big" href="${waLink(text)}" target="_blank" rel="noopener">${WA_ICON} פתיחה בוואטסאפ ושליחה ל${esc(A.name.split(" ")[0])}</a>
@@ -218,8 +259,8 @@
   function renderBoard() {
     const t = totals();
     $("who-sub").innerHTML = t.coming.length
-      ? `${t.coming.length} משפחות אישרו הגעה, ${t.ppl} נוסעים (${t.adults} מבוגרים, ${t.kids} ילדים).`
-      : "עוד אף משפחה לא אישרה. היו הראשונים.";
+      ? `${t.coming.length === 1 ? "משפחה אחת" : t.coming.length + " משפחות"} כבר בפנים: ${t.ppl} נוסעים (${t.adults} מבוגרים, ${t.kids} ילדים). חסרים רק אתם?`
+      : "עוד אף משפחה לא אישרה. תהיו הראשונים.";
     if (!t.coming.length) {
       $("board").innerHTML = `<div class="panel empty"><p>הרשימה ריקה כרגע. משפחה שמאשרת הגעה מופיעה כאן מיד.</p><a class="btn" href="#rsvp">לאישור הגעה</a></div>`;
       return;
@@ -239,62 +280,31 @@
     $("deal-sub").innerHTML = `${esc(D.receivedNote)} · מספר הצעה <bdi dir="ltr">${esc(D.id)}</bdi>`;
     $("deal-body").innerHTML = `
       <div class="panel price-card">
-        <div class="pc-top"><div><div class="tiny">מחיר החבילה</div><div class="big num">${eur(D.price)}</div><div class="tiny">${esc(D.priceNote)}</div></div>
+        <div class="pc-top"><div><div class="tiny">מחיר החבילה לאדם</div><div class="pc-price"><s class="num">${eur(D.listPrice)}</s> <span class="big num">${eur(D.price)}</span></div><div class="tiny">${esc(D.priceNote)}, אחרי הנחה של €${D.discount}</div></div>
           <div class="pc-when"><b><bdi dir="ltr">${dm(D.from)}–${dm(D.to)}</bdi></b><span>${dow(D.from)} עד ${dow(D.to)} · ${D.nights} לילות</span></div></div>
         <h3>מה כלול</h3>
         <ul class="incl-list">${D.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-        <a class="btn ghost" href="${esc(D.quoteUrl)}" target="_blank" rel="noopener">להצעה המלאה באתר Skideal</a>
+        <div class="links"><a class="btn ghost" href="${esc(D.hotelUrl)}" target="_blank" rel="noopener">המלון</a><a class="btn ghost" href="${esc(D.skiAreaUrl)}" target="_blank" rel="noopener">אתר הסקי</a><a class="btn ghost" href="${esc(D.quoteUrl)}" target="_blank" rel="noopener">ההצעה המלאה</a></div>
       </div>
-      <div class="deal-side">
-        <div class="panel place">
-          <h3>המלון</h3><p><b>${esc(D.hotel)}</b>, בכפר קניו שבעמק Grandvalira. חצי פנסיון, ספא בתשלום.</p>
-          <a class="btn ghost" href="${esc(D.hotelUrl)}" target="_blank" rel="noopener">לעמוד המלון</a>
-        </div>
-        <div class="panel place">
-          <h3>אתר הסקי</h3><p><b>${esc(D.skiArea)}</b>, אתר הסקי הגדול בפירנאים: ${D.km} ק"מ מסלולים, בגובה <bdi dir="ltr">${D.lo.toLocaleString("en-US")}–${D.hi.toLocaleString("en-US")}</bdi> מ'. הפס כולל 6 ימי גלישה.</p>
-          <a class="btn ghost" href="${esc(D.skiAreaUrl)}" target="_blank" rel="noopener">לאתר של Grandvalira</a>
-        </div>
-        <div class="panel">
-          <h3>לא כלול</h3>
-          <table class="ex">${D.excludes.map((e) => `<tr><td>${esc(e.t)}</td><td>${esc(e.v)}</td></tr>`).join("")}</table>
-        </div>
+      <div class="panel">
+        <h3>תוספות ומה לא כלול</h3>
+        <table class="ex">${D.excludes.map((e) => `<tr><td>${esc(e.t)}</td><td>${esc(e.v)}</td></tr>`).join("")}</table>
       </div>`;
   }
 
-  function renderFlights() {
-    const plane = '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
-    $("flight-cards").innerHTML = D.flights.map((f) => `<div class="panel flight">
-      <div class="fl-dir">${plane}<b>${esc(f.dir)}</b><span>יום ${dow(f.date)}, <bdi dir="ltr">${dm(f.date)}.2027</bdi></span></div>
-      <div class="fl-route"><div><span class="tiny">המראה</span><b class="num"><bdi dir="ltr">${esc(f.dep)}</bdi></b><span>${esc(f.from)}</span></div><i aria-hidden="true"></i><div><span class="tiny">נחיתה</span><b>${esc(f.to)}</b></div></div>
-    </div>`).join("") + `<div class="panel bag"><b>כבודה:</b> עד 25 ק"ג לנוסע כולל ציוד סקי או סנובורד (הטסת ציוד חינם), ועוד תיק גב עד 5 ק"ג.</div>`;
-  }
-
-  /* cost calculator */
-  let calc = store.get("ski2027-calc", { a: 2, k: 3, kidPct: 100, eq: 0 });
-  function renderCalc() {
-    const c = calc;
-    const people = c.a + c.k;
-    const pkg = c.a * D.price + c.k * D.price * (c.kidPct / 100);
-    const tax = 2.09 * D.nights * people;
-    const eqc = 99 * c.eq;
-    const total = pkg + tax + eqc;
-    const stepper = (key, label, val) => `<span class="stepper"><span class="sl">${label}</span><button type="button" data-c="${key}" data-d="-1" aria-label="פחות ${label}">−</button><output class="num">${val}</output><button type="button" data-c="${key}" data-d="1" aria-label="עוד ${label}">+</button></span>`;
-    $("calc").innerHTML = `
-      <div class="vb-row">${stepper("a", "מבוגרים", c.a)}${stepper("k", "ילדים", c.k)}${stepper("eq", "ציוד ל-", c.eq)}</div>
-      <label class="kidpct">מחיר ילד = <input type="number" id="kidpct" min="0" max="100" step="5" value="${c.kidPct}" class="num" inputmode="numeric"> % ממבוגר <span class="tiny">(עד שבבי ייתן מחיר)</span></label>
-      <table class="ex sum">
-        <tr><td>חבילה: ${c.a} × ${eur(D.price)}${c.k ? ` + ${c.k} ילדים × ${eur(D.price * c.kidPct / 100)}` : ""}</td><td>${eur(pkg)}</td></tr>
-        <tr><td>מס תיירות: ${people} × 7 לילות × €2.09</td><td>${eur(tax)}</td></tr>
-        ${c.eq ? `<tr><td>השכרת ציוד: ${c.eq} × €99</td><td>${eur(eqc)}</td></tr>` : ""}
-        <tr class="tot"><td>סה"כ משוער למשפחה</td><td>${eur(total)}</td></tr>
-      </table>`;
-    $("calc").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const k = b.dataset.c; calc[k] = Math.max(k === "a" ? 1 : 0, Math.min(15, calc[k] + Number(b.dataset.d))); store.set("ski2027-calc", calc); renderCalc(); }));
-    $("kidpct").onchange = (e) => { calc.kidPct = Math.max(0, Math.min(100, Number(e.target.value) || 0)); store.set("ski2027-calc", calc); renderCalc(); };
-  }
-
-  function renderFine() {
-    $("fine-list").innerHTML = D.fine.map((x) => `<li>${esc(x)}</li>`).join("") + `<li>אנשי קשר: ${esc(A.name)}, ${esc(A.role)} · וואטסאפ <a href="https://wa.me/${A.whatsapp}" target="_blank" rel="noopener"><bdi dir="ltr">${A.phoneDisplay}</bdi></a> · <a href="mailto:${esc(A.email)}">${esc(A.email)}</a></li>`;
-    $("footer").innerHTML = `<span>סקי פורים 2027 · ${esc(D.resort)}</span><span>עודכן <bdi dir="ltr">${dm(T.lastUpdated)}.${T.lastUpdated.slice(0, 4)}</bdi></span><span>${api ? "הסימונים נשמרים בגיליון משותף" : "מצב הדגמה"}</span>`;
+  function renderFaq() {
+    const first = esc(A.name.split(" ")[0]);
+    const q = [
+      ["כמה עולה לילדים?", `${first} נותן מחיר ילד לפי גיל. כתבו את הגילאים בטופס והם נכנסים אוטומטית להודעה אליו.`],
+      ["יש חדרים למשפחה עם 3 ילדים?", `תלוי בזמינות במלון. ${first} בודק לכל משפחה, ולכן כדאי לסגור מוקדם. המחיר שבדף הוא לאדם בחדר זוגי.`],
+      ["מה עם ארוחת ערב?", "כלולה רק ארוחת בוקר. בערב יוצאים למסעדות בעיירה, במרחק הליכה מהמלון."],
+      ["שיעורים וקייטנה לילדים?", `יש שיעורי סקי וסנובורד (מ-€179). קייטנת סקי בעברית פועלת בתאריכים נבחרים, אז שאלו את ${first} אם היא פועלת בשבוע שלנו.`],
+      ["לאן טסים ומתי?", `טיסה ישירה במטוס הסקי של Skideal ל${esc(D.flightsTo)}, הלוך ביום ${dow(D.from)} <bdi dir="ltr">${dm(D.from)}</bdi> וחזור ביום ${dow(D.to)} <bdi dir="ltr">${dm(D.to)}</bdi>. השעות והשדה הסופי עשויים להשתנות. מאינסברוק הנסיעה לעיירה כשעה, ממינכן כשעתיים.`],
+      ["מה עם הכבודה והציוד?", "25 ק\"ג לנוסע כולל ציוד סקי או סנובורד, ועוד תיק גב עד 5 ק\"ג. מי שמביא ציוד משלו לא משלם על הטסה. השכרה במקום: €99 ל-6 ימים."],
+      ["האותיות הקטנות", `<ul class="fine">${D.fine.map((x) => `<li>${esc(x)}</li>`).join("")}<li>מס תיירות עירוני €2.20 לאדם ללילה, משלמים במלון.</li></ul>`],
+    ];
+    $("faq-list").innerHTML = q.map(([h, b]) => `<details class="qa"><summary>${h}</summary><div>${b}</div></details>`).join("");
+    $("footer").innerHTML = `<span>סקי פורים 2027 · ${esc(D.resort)}</span><span>${esc(A.name)}, ${esc(A.role)} · <a href="https://wa.me/${A.whatsapp}" target="_blank" rel="noopener"><bdi dir="ltr">${A.phoneDisplay}</bdi></a></span><span>עודכן <bdi dir="ltr">${dm(T.lastUpdated)}.${T.lastUpdated.slice(0, 4)}</bdi></span>`;
   }
 
   function watchToc() {
@@ -320,13 +330,13 @@
 
   async function init() {
     renderHero(); tick(); setInterval(tick, 1000);
-    renderSteps(); renderDeal(); renderFlights(); renderCalc(); renderFine();
+    renderPlace(); renderSteps(); renderDeal(); renderFaq();
     try { await loadRsvps(); } catch (e) { console.warn("rsvp load failed", e); }
     loadMine();
-    renderKpis(); renderBoard(); renderForm(); renderNext();
+    renderWhoMini(); renderBoard(); renderForm(); renderNext();
     watchToc(); watchScroll();
     if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
-    if (api) setInterval(async () => { try { await loadRsvps(); renderKpis(); renderBoard(); } catch (e) {} }, 60000);
+    if (api) setInterval(async () => { try { await loadRsvps(); renderWhoMini(); renderBoard(); } catch (e) {} }, 60000);
   }
   init();
 })();
