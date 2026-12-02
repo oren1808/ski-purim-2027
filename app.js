@@ -224,12 +224,39 @@
     setTimeout(() => box.remove(), 4200);
   }
 
+  /* family cost calculator (kids priced like adults until Bebe gives a kids price) */
+  let calc = (() => { const c = store.get("ski2027-calc2", null); return c && c.a ? c : { a: 2, k: 2, eq: 0 }; })();
+  function renderCalc() {
+    const c = calc, n = c.a + c.k;
+    const pkg = n * D.price, saved = n * D.discount, tax = D.cityTax * D.nights * n, eqc = c.eq * D.rental;
+    const total = pkg + tax + eqc;
+    const st = (key, label, val, sub) => `<div class="cstep"><span class="cl">${label}${sub ? `<small>${sub}</small>` : ""}</span><div class="stepper"><button type="button" data-c="${key}" data-d="-1" aria-label="פחות ${label}">−</button><output class="num">${val}</output><button type="button" data-c="${key}" data-d="1" aria-label="עוד ${label}">+</button></div></div>`;
+    $("calc").innerHTML = `
+      <div class="calc-in">${st("a", "מבוגרים", c.a, "")}${st("k", "ילדים", c.k, "")}${st("eq", "השכרת ציוד", c.eq, "€99 לאדם")}</div>
+      <div class="calc-out">
+        <div class="co-total"><span>סה"כ למשפחה של ${n}</span><b class="num">${eur(total)}</b><span class="co-save">חסכתם ${eur(saved)} בזכות הנחת הקבוצה 🎉</span></div>
+        <table class="ex sum">
+          <tr><td>חבילה: ${n} × ${eur(D.price)}</td><td>${eur(pkg)}</td></tr>
+          ${eqc ? `<tr><td>השכרת ציוד: ${c.eq} × ${eur(D.rental)}</td><td>${eur(eqc)}</td></tr>` : ""}
+          <tr><td>מס עירוני: ${n} × ${D.nights} לילות × €2.20</td><td>${eur(tax)}</td></tr>
+        </table>
+        <p class="tiny">${c.k ? "הילדים מחושבים כמו מבוגרים. אם בבי ייתן מחיר ילד נמוך יותר, הסכום ירד. " : ""}לא כולל ארוחות ערב, שיעורים וקייטנה.</p>
+        <button type="button" class="btn big confirm" id="calc-go">אלה אנחנו! לאישור הגעה</button>
+      </div>`;
+    $("calc").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const k = b.dataset.c; calc[k] = Math.max(k === "a" ? 1 : 0, Math.min(k === "eq" ? 20 : 12, calc[k] + Number(b.dataset.d))); if (calc.eq > calc.a + calc.k) calc.eq = calc.a + calc.k; store.set("ski2027-calc2", calc); renderCalc(); }));
+    $("calc-go").onclick = () => {
+      draft.a = calc.a; draft.k = calc.k; draft.eq = calc.eq; if (!draft.k) draft.ages = "";
+      renderForm(); $("rsvp").scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => { const f = $("fname"); if (f && !f.value) f.focus({ preventScroll: true }); }, 600);
+    };
+  }
+
   function renderEstimate() {
     const a = draft.a, k = draft.k, eq = Math.max(0, Math.min(20, Number(($("eq") || {}).value) || 0));
     const tax = D.cityTax * D.nights * (a + k);
-    const total = a * D.price + eq * D.rental + tax;
+    const total = (a + k) * D.price + eq * D.rental + tax;
     $("estimate").innerHTML = `<div class="est-top"><span>הערכה למשפחה</span><b class="num">${eur(total)}</b></div>
-      <div class="tiny">${a} × ${eur(D.price)}${eq ? ` + ציוד ${eq} × ${eur(D.rental)}` : ""} + מס עירוני ${eur(tax)}${k ? `. ${k === 1 ? "הילד" : `${k} הילדים`}: לפי המחיר מבבי` : ""}</div>`;
+      <div class="tiny">${a + k} × ${eur(D.price)}${eq ? ` + ציוד ${eq} × ${eur(D.rental)}` : ""} + מס עירוני ${eur(tax)}${k ? ". ילדים מחושבים כמו מבוגרים עד שבבי ייתן מחיר" : ""}</div>`;
   }
 
   function renderNext(justSaved) {
@@ -330,7 +357,7 @@
 
   async function init() {
     renderHero(); tick(); setInterval(tick, 1000);
-    renderPlace(); renderSteps(); renderDeal(); renderFaq();
+    renderPlace(); renderSteps(); renderDeal(); renderFaq(); renderCalc();
     try { await loadRsvps(); } catch (e) { console.warn("rsvp load failed", e); }
     loadMine();
     renderWhoMini(); renderBoard(); renderForm(); renderNext();
