@@ -4,8 +4,8 @@
 
 window.TRIP = {
   title: "סקי פורים 2027",
-  // סוף ההרשמה: יום שישי 4.12.2026 בשעה 14:00 שעון ישראל (המשרד של Skideal נסגר ב-14:00 בשישי)
-  deadline: "2026-12-04T14:00:00+02:00",
+  // סוף ההרשמה: יום שישי 4.12.2026 בשעה 16:00 שעון ישראל (לבקשת אורן)
+  deadline: "2026-12-04T16:00:00+02:00",
   // כתובת ה-Web App של Google Apps Script. ריק = נשמר רק בדפדפן.
   votesApi: "https://script.google.com/macros/s/AKfycbwrXmJGV3DwFvpdIOfzJS619c50J5Ea31AQL6UXwYQDOMrJAehxsmnK-N9fSOVqlLHSiA/exec",
   lastUpdated: "2026-12-02",
