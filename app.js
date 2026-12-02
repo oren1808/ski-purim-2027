@@ -19,7 +19,7 @@
      kept in the comment JSON ({n, a, k, ages, eq, note}). choices = { deal id: "fav" (coming) | "no" (cancelled) }.
      The latest row per normalized name wins. */
   const api = (T.votesApi || "").trim();
-  const LS = "ski2027-rsvp2", ME = "ski2027-myname";
+  const LS = "ski2027-rsvp2", ME = "ski2027-myname", CACHE = "ski2027-cache-" + D.id;
   const FALLBACK_FAMILY = "brandt"; // the current script only accepts its old family ids
   let rsvps = {}; // key -> {name, status: "yes"|"no", a, k, ages, eq, note, ts}
 
@@ -42,6 +42,7 @@
     const next = {};
     (j.votes || []).forEach((v) => { const x = decode(v); if (!x) return; const k = keyOf(x.name); if (!next[k] || next[k].ts <= x.ts) next[k] = x; });
     rsvps = next;
+    store.set(CACHE, next);
   }
   async function post(v) {
     const r = await fetch(api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(v) });
@@ -122,6 +123,7 @@
   function renderWhoMini() {
     const t = totals();
     const el = $("joined");
+    if (loading && !t.coming.length) { el.innerHTML = `<div class="j-head">🔥 מי כבר בפנים? <span class="j-load">בודקים…</span></div><div class="j-list">${'<span class="j-chip sk"><span class="j-av"></span><i></i></span>'.repeat(3)}</div>`; return; }
     if (!t.coming.length) { el.innerHTML = `<div class="j-head">🔥 מי כבר בפנים?</div><div class="j-empty">עוד אף משפחה לא נרשמה. תהיו הראשונים!</div>`; return; }
     const recent = t.coming.slice().reverse();
     el.innerHTML = `<div class="j-head">🔥 ${t.coming.length === 1 ? "משפחה אחת כבר בפנים" : t.coming.length + " משפחות כבר בפנים"} · ${t.ppl} נוסעים</div>
@@ -273,6 +275,7 @@
     $("who-sub").innerHTML = t.coming.length
       ? `${t.coming.length === 1 ? "משפחה אחת" : t.coming.length + " משפחות"} כבר בפנים: ${t.ppl} נוסעים (${t.adults} מבוגרים, ${t.kids} ילדים). חסרים רק אתם?`
       : "עוד אף משפחה לא אישרה. תהיו הראשונים.";
+    if (loading && !t.coming.length) { $("who-sub").textContent = "טוענים את הרשימה…"; $("board").innerHTML = '<div class="fam sk"></div>'.repeat(2); return; }
     if (!t.coming.length) {
       $("board").innerHTML = `<div class="panel empty"><p>הרשימה ריקה כרגע. משפחה שנרשמת מופיעה כאן מיד.</p><a class="btn" href="#rsvp">לאישור הגעה</a></div>`;
       return;
@@ -339,13 +342,21 @@
     window.addEventListener("scroll", on, { passive: true }); on();
   }
 
+  let loading = true;
   async function init() {
+    const pending = loadRsvps(); // start the slow request first
+    if (api) rsvps = store.get(CACHE, {}); // show the last known list right away
     renderHero(); tick(); setInterval(tick, 1000);
-    renderPlace(); renderSteps(); renderDeal(); renderFaq(); renderCalc();
-    try { await loadRsvps(); } catch (e) { console.warn("rsvp load failed", e); }
     loadMine();
     renderWhoMini(); renderBoard(); renderForm(); renderNext();
+    renderPlace(); renderSteps(); renderDeal(); renderFaq(); renderCalc();
     watchToc(); watchScroll();
+    try { await pending; } catch (e) { console.warn("rsvp load failed", e); }
+    loading = false;
+    const typing = $("rsvp-form").contains(document.activeElement);
+    if (!saved) loadMine();
+    renderWhoMini(); renderBoard();
+    if (!typing) { renderForm(); renderNext(); }
     if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
     if (api) setInterval(async () => { try { await loadRsvps(); renderWhoMini(); renderBoard(); } catch (e) {} }, 60000);
   }

@@ -343,3 +343,13 @@ table.ex.sum tr.tot td{border-top:2px solid var(--ink);font-family:var(--f-displ
 .j-chip.you .j-av{background:rgba(255,255,255,.2)}
 @keyframes chipin{from{opacity:0;transform:translateY(6px) scale(.9)}}
 @media (prefers-reduced-motion:reduce){.j-chip{animation:none}}
+
+.j-load{font-family:var(--f-body);font-weight:600;font-size:13px;opacity:.8;margin-inline-start:6px}
+.j-chip.sk{width:110px;height:34px;padding:4px;background:rgba(255,255,255,.18);box-shadow:none;position:relative;overflow:hidden;animation:none}
+.j-chip.sk .j-av{background:rgba(255,255,255,.3)}
+.j-chip.sk i{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.3);margin-inline-end:8px}
+.j-chip.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.j-chip.sk::after{animation:none}}
+.fam.sk{height:86px;border-inline-start-color:var(--line);background:linear-gradient(90deg,var(--surface),var(--lane),var(--surface));background-size:200% 100%;animation:skb 1.2s infinite}
+@keyframes skb{to{background-position:-200% 0}}
