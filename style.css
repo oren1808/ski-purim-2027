@@ -328,3 +328,18 @@ table.ex.sum tr.tot td{border-top:2px solid var(--ink);font-family:var(--f-displ
 .co-save{background:#FFE7A8;color:#7A4B00;font-weight:700;font-size:13.5px;border-radius:999px;padding:2px 10px;align-self:flex-start}
 .calc-out .btn.confirm{flex:none;width:100%}
 @media (max-width:640px){.co-total b{font-size:38px}}
+
+/* joined families (FOMO) */
+.joined{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.j-head{font-family:var(--f-display);font-weight:700;font-size:16px}
+.j-empty{opacity:.85;font-size:14.5px}
+.j-list{display:flex;flex-wrap:wrap;gap:8px}
+.j-chip{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.95);color:#12202D;border-radius:999px;padding:4px 12px 4px 5px;font-weight:700;font-size:14.5px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:chipin .4s ease backwards}
+.j-chip:nth-child(2){animation-delay:.06s}.j-chip:nth-child(3){animation-delay:.12s}.j-chip:nth-child(4){animation-delay:.18s}.j-chip:nth-child(n+5){animation-delay:.24s}
+.j-av{width:26px;height:26px;border-radius:50%;background:#1F7A4D;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:14px}
+.j-chip small{background:#FFE7A8;color:#7A4B00;border-radius:999px;padding:0 7px;font-size:11.5px}
+.j-chip.new{box-shadow:0 0 0 3px #FFB547,0 4px 12px rgba(0,0,0,.15)}
+.j-chip.you{background:transparent;color:#fff;border:2px dashed rgba(255,255,255,.7);box-shadow:none}
+.j-chip.you .j-av{background:rgba(255,255,255,.2)}
+@keyframes chipin{from{opacity:0;transform:translateY(6px) scale(.9)}}
+@media (prefers-reduced-motion:reduce){.j-chip{animation:none}}

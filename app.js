@@ -121,7 +121,12 @@
   }
   function renderWhoMini() {
     const t = totals();
-    $("who-mini").innerHTML = t.coming.length ? `<a href="#who">🙌 ${t.coming.length === 1 ? "משפחה אחת כבר בפנים" : t.coming.length + " משפחות כבר בפנים"}</a>` : "";
+    const el = $("joined");
+    if (!t.coming.length) { el.innerHTML = `<div class="j-head">🔥 מי כבר בפנים?</div><div class="j-empty">עוד אף משפחה לא נרשמה. תהיו הראשונים!</div>`; return; }
+    const recent = t.coming.slice().reverse();
+    el.innerHTML = `<div class="j-head">🔥 ${t.coming.length === 1 ? "משפחה אחת כבר בפנים" : t.coming.length + " משפחות כבר בפנים"} · ${t.ppl} נוסעים</div>
+      <div class="j-list">${recent.map((x, i) => `<a class="j-chip${i === 0 ? " new" : ""}" href="#who"><span class="j-av" aria-hidden="true">${esc(x.name.trim().charAt(0))}</span>${esc(x.name)}${i === 0 ? '<small>חדש!</small>' : ""}</a>`).join("")}
+      <a class="j-chip you" href="#rsvp"><span class="j-av" aria-hidden="true">?</span>ואתם?</a></div>`;
   }
 
   function renderSteps() {
